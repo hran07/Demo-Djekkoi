@@ -158,6 +158,36 @@ export default function TabLayout() {
           ),
         }}
       />
+      {/* ── Tab 5: Akun ───────────────────────────────────────── */}
+      <Tabs.Screen
+        name="akun"
+        options={{
+          title: "Akun",
+          tabBarLabel: ({ focused }) => (
+            <Text
+              style={[
+                styles.tabLabel,
+                focused ? styles.tabLabelActive : styles.tabLabelInactive,
+              ]}
+            >
+              Akun
+            </Text>
+          ),
+          tabBarIcon: ({ focused }) => (
+            <TabPillWrapper focused={focused}>
+              <Svg width={22} height={22} viewBox="0 0 24 24" fill="none">
+                <Path
+                  d="M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4 20a8 8 0 0 1 16 0"
+                  stroke={focused ? COLORS.accent : COLORS.muted}
+                  strokeWidth={2}
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                />
+              </Svg>
+            </TabPillWrapper>
+          ),
+        }}
+      />
     </Tabs>
   );
 }
