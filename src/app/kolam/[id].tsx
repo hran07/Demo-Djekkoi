@@ -1,7 +1,9 @@
 import { Ionicons } from '@expo/vector-icons';
 import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
 import React, { useMemo } from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import {
+  ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View,
+} from 'react-native';
 import InfoRow from '../../components/InfoRow';
 import {
   COLORS,
@@ -18,7 +20,7 @@ export default function DetailKolamScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const router = useRouter();
   const goBack = useSafeBack();
-  const { kolam, ikan } = useData();
+  const { kolam, ikan, isLoading } = useData();
 
   const item = kolam.find((x) => x.id === id);
 
@@ -31,6 +33,14 @@ export default function DetailKolamScreen() {
     () => ikanDiKolam.reduce((total, x) => total + x.jumlah, 0),
     [ikanDiKolam]
   );
+
+  if (!item && isLoading) {
+    return (
+      <View style={styles.empty}>
+        <ActivityIndicator size="large" color={COLORS.accent} />
+      </View>
+    );
+  }
 
   if (!item) {
     return (
