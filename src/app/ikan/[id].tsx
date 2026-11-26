@@ -2,7 +2,6 @@ import { Ionicons } from '@expo/vector-icons';
 import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
 import React from 'react';
 import {
-  ActivityIndicator,
   Alert,
   Pressable,
   ScrollView,
@@ -18,6 +17,7 @@ import {
   RADIUS,
   SPACING,
 } from '../../constants/theme';
+import { LoadingState } from '../../components/StateView';
 import { useData } from '../../context/DataContext';
 import { useSafeBack } from '../../hooks/useSafeBack';
 
@@ -25,20 +25,13 @@ export default function DetailIkanScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const router = useRouter();
   const goBack = useSafeBack();
-  const { kolam, ikan, deleteIkan, isLoading } = useData();
+  const { kolam, ikan, isLoading, deleteIkan } = useData();
 
   const item = ikan.find((x) => x.id === id);
   const kolamIkan = kolam.find((x) => x.id === item?.kolamId);
 
-  if (!item && isLoading) {
-    return (
-      <View style={styles.empty}>
-        <ActivityIndicator size="large" color={COLORS.accent} />
-      </View>
-    );
-  }
-
   if (!item) {
+    if (isLoading) return <LoadingState />;
     return (
       <View style={styles.empty}>
         <Ionicons name="fish-outline" size={48} color={COLORS.muted} />

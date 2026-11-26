@@ -1,9 +1,7 @@
 import { Ionicons } from '@expo/vector-icons';
 import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
 import React, { useMemo } from 'react';
-import {
-  ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View,
-} from 'react-native';
+import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import InfoRow from '../../components/InfoRow';
 import {
   COLORS,
@@ -13,6 +11,7 @@ import {
   SPACING,
   STATUS_KOLAM_STYLE,
 } from '../../constants/theme';
+import { LoadingState } from '../../components/StateView';
 import { useData } from '../../context/DataContext';
 import { useSafeBack } from '../../hooks/useSafeBack';
 
@@ -34,15 +33,8 @@ export default function DetailKolamScreen() {
     [ikanDiKolam]
   );
 
-  if (!item && isLoading) {
-    return (
-      <View style={styles.empty}>
-        <ActivityIndicator size="large" color={COLORS.accent} />
-      </View>
-    );
-  }
-
   if (!item) {
+    if (isLoading) return <LoadingState />;
     return (
       <View style={styles.empty}>
         <Ionicons name="water-outline" size={48} color={COLORS.muted} />
