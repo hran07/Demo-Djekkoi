@@ -1,8 +1,12 @@
-import AsyncStorage from '@react-native-async-storage/async-storage';
-import { Todo } from '../types/todo';
+import AsyncStorage from "@react-native-async-storage/async-storage";
+import { Todo } from "../types/todo";
 
-export const STORAGE_KEY_TODOS = 'djekkoi.todos.v1';
-export const STORAGE_KEY_SYNC_META = 'djekkoi.todos.sync_meta';
+/** Key lama (global, dipakai semua akun). Hanya dipertahankan untuk dibersihkan. */
+export const LEGACY_STORAGE_KEY_TODOS = "djekkoi.todos.v1";
+
+/** Key per akun: tiap user punya data todo sendiri di HP ini. */
+export const todosKey = (userId: string): string =>
+  `djekkoi.todos.v2:${userId}`;
 
 /**
  * ID generator sederhana dan unik untuk item Todo
@@ -19,65 +23,65 @@ export function getDefaultSeedTodos(): Todo[] {
   return [
     {
       id: generateTodoId(),
-      title: 'Beri pakan ikan pagi',
+      title: "Beri pakan ikan pagi",
       completed: true,
-      period: 'harian',
+      period: "harian",
       lastCompletedKey: null, // akan diatur di hook jika perlu
       createdAt: now,
     },
     {
       id: generateTodoId(),
-      title: 'Beri pakan ikan sore',
+      title: "Beri pakan ikan sore",
       completed: false,
-      period: 'harian',
+      period: "harian",
       lastCompletedKey: null,
       createdAt: now,
     },
     {
       id: generateTodoId(),
-      title: 'Cek kondisi dan kejernihan air',
+      title: "Cek kondisi dan kejernihan air",
       completed: true,
-      period: 'harian',
+      period: "harian",
       lastCompletedKey: null,
       createdAt: now,
     },
     {
       id: generateTodoId(),
-      title: 'Hitung ikan di Kolam Karantina',
+      title: "Hitung ikan di Kolam Karantina",
       completed: true,
-      period: 'harian',
+      period: "harian",
       lastCompletedKey: null,
       createdAt: now,
     },
     {
       id: generateTodoId(),
-      title: 'Cek pompa dan aerator',
+      title: "Cek pompa dan aerator",
       completed: false,
-      period: 'harian',
+      period: "harian",
       lastCompletedKey: null,
       createdAt: now,
     },
     {
       id: generateTodoId(),
-      title: 'Ganti sebagian air kolam',
+      title: "Ganti sebagian air kolam",
       completed: false,
-      period: 'mingguan',
+      period: "mingguan",
       lastCompletedKey: null,
       createdAt: now,
     },
     {
       id: generateTodoId(),
-      title: 'Bersihkan filter kolam',
+      title: "Bersihkan filter kolam",
       completed: true,
-      period: 'mingguan',
+      period: "mingguan",
       lastCompletedKey: null,
       createdAt: now,
     },
     {
       id: generateTodoId(),
-      title: 'Cek pH dan suhu air',
+      title: "Cek pH dan suhu air",
       completed: false,
-      period: 'mingguan',
+      period: "mingguan",
       lastCompletedKey: null,
       createdAt: now,
     },
@@ -85,42 +89,49 @@ export function getDefaultSeedTodos(): Todo[] {
 }
 
 /**
- * Membaca data Todo dari AsyncStorage secara asinkron
+ * Membaca todo milik satu akun.
+ * - null = akun ini BELUM PERNAH punya data (pertama kali) -> boleh di-seed
+ * - []   = user memang sudah menghapus semuanya -> biarkan kosong
  */
-export async function loadLocalTodos(): Promise<Todo[]> {
+export async function loadLocalTodos(userId: string): Promise<Todo[] | null> {
   try {
-    const raw = await AsyncStorage.getItem(STORAGE_KEY_TODOS);
-    if (raw === null) {
-      return [];
-    }
+    const raw = await AsyncStorage.getItem(todosKey(userId));
+    if (raw === null) return null;
     const parsed = JSON.parse(raw);
     return Array.isArray(parsed) ? parsed : [];
   } catch (error) {
-    console.warn('[todoStorage] Gagal membaca data lokal:', error);
+    console.warn("[todoStorage] Gagal membaca data lokal:", error);
     return [];
   }
 }
 
-/**
- * Menyimpan seluruh daftar Todo ke AsyncStorage
- */
-export async function saveLocalTodos(todos: Todo[]): Promise<void> {
+/** Menyimpan seluruh daftar Todo milik satu akun (array kosong tetap disimpan). */
+export async function saveLocalTodos(
+  userId: string,
+  todos: Todo[],
+): Promise<void> {
   try {
-    await AsyncStorage.setItem(STORAGE_KEY_TODOS, JSON.stringify(todos));
+    await AsyncStorage.setItem(todosKey(userId), JSON.stringify(todos));
   } catch (error) {
-    console.error('[todoStorage] Gagal menyimpan data lokal:', error);
+    console.error("[todoStorage] Gagal menyimpan data lokal:", error);
     throw error;
   }
 }
 
-/**
- * Menghapus seluruh data Todo di AsyncStorage (untuk reset)
- */
-export async function clearLocalTodos(): Promise<void> {
+/** Menghapus key storage milik satu akun (untuk reset manual). */
+export async function clearLocalTodos(userId: string): Promise<void> {
   try {
-    await AsyncStorage.removeItem(STORAGE_KEY_TODOS);
+    await AsyncStorage.removeItem(todosKey(userId));
   } catch (error) {
-    console.error('[todoStorage] Gagal menghapus storage:', error);
+    console.error("[todoStorage] Gagal menghapus storage:", error);
   }
 }
 
+/** Bersihkan sisa data lama yang dipakai bersama semua akun (aman dipanggil berulang). */
+export async function removeLegacyTodos(): Promise<void> {
+  try {
+    await AsyncStorage.removeItem(LEGACY_STORAGE_KEY_TODOS);
+  } catch {
+    // abaikan
+  }
+}
