@@ -1,6 +1,7 @@
 import { useRouter } from 'expo-router';
-import React, { useMemo } from 'react';
+import React, { useMemo, useState } from 'react';
 import {
+  RefreshControl,
   ScrollView,
   StyleSheet,
   Text,
@@ -10,6 +11,7 @@ import {
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Svg, { Path } from 'react-native-svg';
 import { HeaderFishArt } from '../../components/common/HeaderFishArt';
+import { ErrorState, LoadingState } from '../../components/StateView';
 import { COLORS, FONTS, STATUS_KOLAM_STYLE } from '../../constants/theme';
 import { useData } from '../../context/DataContext';
 import { useTodos } from '../../hooks/useTodos';
@@ -28,7 +30,14 @@ function hitungJumlahIkan(daftar: Ikan[], kondisi?: KondisiIkan): number {
 export default function DashboardScreen() {
   const insets = useSafeAreaInsets();
   const router = useRouter();
-  const { kolam, ikan } = useData();
+  const { kolam, ikan, isLoading, error, refresh } = useData();
+  const [isRefreshing, setIsRefreshing] = useState(false);
+
+  const handleRefresh = async () => {
+    setIsRefreshing(true);
+    await refresh();
+    setIsRefreshing(false);
+  };
   const { todos, currentDate } = useTodos();
 
   const totalIkan = useMemo(() => hitungJumlahIkan(ikan), [ikan]);
@@ -63,7 +72,9 @@ export default function DashboardScreen() {
       style={styles.container}
       contentContainerStyle={styles.scrollContent}
       showsVerticalScrollIndicator={false}
-      bounces={false}
+      refreshControl={
+        <RefreshControl refreshing={isRefreshing} onRefresh={handleRefresh} tintColor={COLORS.accent} />
+      }
     >
       {/* ── 1. DARK TEAL HEADER CARD ─────────────────────────── */}
       <View style={[styles.heroCard, { paddingTop: Math.max(insets.top, 24) + 12 }]}>
@@ -108,6 +119,12 @@ export default function DashboardScreen() {
 
       {/* ── 2. BODY CONTENT (FLOATING CARDS) ─────────────────── */}
       <View style={styles.bodyWrapper}>
+        {isLoading ? (
+          <LoadingState />
+        ) : error ? (
+          <ErrorState message={error} onRetry={handleRefresh} />
+        ) : null}
+
         {/* Kondisi Ikan Card */}
         <View style={styles.kondisiCard}>
           <View style={styles.kondisiHeader}>

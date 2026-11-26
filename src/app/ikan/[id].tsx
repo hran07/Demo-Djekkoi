@@ -17,6 +17,7 @@ import {
   RADIUS,
   SPACING,
 } from '../../constants/theme';
+import { LoadingState } from '../../components/StateView';
 import { useData } from '../../context/DataContext';
 import { useSafeBack } from '../../hooks/useSafeBack';
 
@@ -24,12 +25,13 @@ export default function DetailIkanScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const router = useRouter();
   const goBack = useSafeBack();
-  const { kolam, ikan, deleteIkan } = useData();
+  const { kolam, ikan, isLoading, deleteIkan } = useData();
 
   const item = ikan.find((x) => x.id === id);
   const kolamIkan = kolam.find((x) => x.id === item?.kolamId);
 
   if (!item) {
+    if (isLoading) return <LoadingState />;
     return (
       <View style={styles.empty}>
         <Ionicons name="fish-outline" size={48} color={COLORS.muted} />

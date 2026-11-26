@@ -2,7 +2,9 @@ import { useRouter } from 'expo-router';
 import React, { useMemo, useState } from 'react';
 import {
   Alert,
+  ActivityIndicator,
   FlatList,
+  RefreshControl,
   ScrollView,
   StyleSheet,
   Text,
@@ -14,7 +16,7 @@ import Svg, { Path } from 'react-native-svg';
 import CardIkan from '../../components/CardIkan';
 import ModalForm, { FormField, FormValues } from '../../components/ModalForm';
 import { COLORS, FONTS } from '../../constants/theme';
-import { useData } from '../../context/DataContext';
+import { isTempId, useData } from '../../context/DataContext';
 import { Ikan, KondisiIkan } from '../../types';
 
 const SEMUA = 'semua';
@@ -22,7 +24,10 @@ const SEMUA = 'semua';
 export default function IkanScreen() {
   const insets = useSafeAreaInsets();
   const router = useRouter();
-  const { kolam, ikan, riwayatVarietas, addIkan, updateIkan, deleteIkan } = useData();
+  const {
+    kolam, ikan, riwayatVarietas, addIkan, updateIkan, deleteIkan,
+    isLoading, isRefreshing, error, refresh,
+  } = useData();
 
   const [filterKolamId, setFilterKolamId] = useState<string>(SEMUA);
   const [modalVisible, setModalVisible] = useState(false);
@@ -120,6 +125,7 @@ export default function IkanScreen() {
   };
 
   const handleOpenDetail = (item: Ikan) => {
+    if (isTempId(item.id)) return;
     router.push({ pathname: '/ikan/[id]', params: { id: item.id } });
   };
 
@@ -203,6 +209,9 @@ export default function IkanScreen() {
 
       {/* ── Daftar Ikan ───────────────────────────────────────── */}
       <FlatList
+        refreshControl={
+          <RefreshControl refreshing={isRefreshing} onRefresh={refresh} tintColor={COLORS.accent} />
+        }
         data={filteredIkan}
         keyExtractor={(item) => item.id}
         contentContainerStyle={styles.listContent}
@@ -218,9 +227,15 @@ export default function IkanScreen() {
         )}
         ListEmptyComponent={
           <View style={styles.emptyContainer}>
+            {isLoading ? (
+              <ActivityIndicator size="large" color={COLORS.accent} />
+            ) : error ? (
+              <Text style={styles.emptyText}>Gagal memuat data: {error}{'\n'}Tarik ke bawah untuk mencoba lagi.</Text>
+            ) : (
             <Text style={styles.emptyText}>
               Belum ada ikan di filter ini.{'\n'}Tap tombol + di bawah untuk menambah.
             </Text>
+            )}
           </View>
         }
       />

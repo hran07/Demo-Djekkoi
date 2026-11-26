@@ -1,27 +1,68 @@
-import { createContext, ReactNode, useCallback, useContext, useMemo, useState } from "react";
+/**
+ * DataContext (Modul 4): data kolam & ikan berasal dari Supabase.
+ *
+ * - Query ada di services/fishApi.ts; file ini mengurus state, Optimistic UI,
+ *   dan rollback saat gagal.
+ * - Data ditandai dengan pemiliknya (ownerId). Jika user yang login berbeda
+ *   dari pemilik data (logout atau ganti akun), data langsung dianggap kosong
+ *   saat render yang sama, jadi user B tidak sempat melihat data user A.
+ */
+import {
+  createContext,
+  ReactNode,
+  useCallback,
+  useContext,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
+import { Alert } from "react-native";
 
-import { MOCK_IKAN, MOCK_KOLAM } from "../data/mockData";
+import {
+  deleteIkanRow,
+  deleteKolamRow,
+  fetchIkan,
+  fetchKolam,
+  IkanInput,
+  insertIkan,
+  insertKolam,
+  KolamInput,
+  updateIkanRow,
+  updateKolamRow,
+} from "../services/fishApi";
 import { Ikan, Kolam } from "../types";
-
-type KolamInput = Omit<Kolam, "id">;
-type IkanInput = Omit<Ikan, "id">;
+import { useAuth } from "./AuthContext";
 
 interface DataContextValue {
   kolam: Kolam[];
   ikan: Ikan[];
   riwayatVarietas: string[];
-  addKolam: (input: KolamInput) => void;
-  updateKolam: (id: string, input: KolamInput) => void;
-  deleteKolam: (id: string) => void;
-  addIkan: (input: IkanInput) => void;
-  updateIkan: (id: string, input: IkanInput) => void;
-  deleteIkan: (id: string) => void;
+  isLoading: boolean;
+  isRefreshing: boolean;
+  error: string | null;
+  refresh: () => Promise<void>;
+  addKolam: (input: KolamInput) => Promise<void>;
+  updateKolam: (id: string, input: KolamInput) => Promise<void>;
+  deleteKolam: (id: string) => Promise<void>;
+  addIkan: (input: IkanInput) => Promise<void>;
+  updateIkan: (id: string, input: IkanInput) => Promise<void>;
+  deleteIkan: (id: string) => Promise<void>;
 }
 
-const DataContext = createContext<DataContextValue | null>(null);
+interface Store {
+  ownerId: string | null;
+  kolam: Kolam[];
+  ikan: Ikan[];
+}
 
-const generateId = (prefix: string) =>
-  `${prefix}${Date.now()}${Math.floor(Math.random() * 1000)}`;
+const EMPTY: Store = { ownerId: null, kolam: [], ikan: [] };
+const EMPTY_LIST: never[] = [];
+
+/** Id sementara untuk baris optimistik yang belum dapat UUID dari server. */
+const TEMP_PREFIX = "tmp-";
+export const isTempId = (id: string) => id.startsWith(TEMP_PREFIX);
+const tempId = () => `${TEMP_PREFIX}${Date.now()}-${Math.floor(Math.random() * 1000)}`;
 
 const samaVarietas = (a: string, b: string) =>
   a.trim().toLowerCase() === b.trim().toLowerCase();
@@ -36,57 +77,245 @@ function ambilVarietasUnik(daftar: Ikan[]): string[] {
   return hasil;
 }
 
+const pesanError = (e: unknown) => (e instanceof Error ? e.message : String(e));
+
+const DataContext = createContext<DataContextValue | null>(null);
+
 export function DataProvider({ children }: { children: ReactNode }) {
-  const [kolam, setKolam] = useState<Kolam[]>(MOCK_KOLAM);
-  const [ikan, setIkan] = useState<Ikan[]>(MOCK_IKAN);
-  const [riwayatVarietas, setRiwayatVarietas] = useState<string[]>(() =>
-    ambilVarietasUnik(MOCK_IKAN),
+  const { user } = useAuth();
+  const userId = user?.id ?? null;
+
+  const [store, setStore] = useState<Store>(EMPTY);
+  const [isLoading, setIsLoading] = useState(false);
+  const [isRefreshing, setIsRefreshing] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  // Hanya tampilkan data milik user yang sedang login.
+  const milikku = userId !== null && store.ownerId === userId;
+  const kolam = milikku ? store.kolam : EMPTY_LIST;
+  const ikan = milikku ? store.ikan : EMPTY_LIST;
+
+  const kolamRef = useRef<Kolam[]>(kolam);
+  const ikanRef = useRef<Ikan[]>(ikan);
+  kolamRef.current = kolam;
+  ikanRef.current = ikan;
+
+  const userIdRef = useRef(userId);
+  userIdRef.current = userId;
+
+  const gagal = useCallback((judul: string, pesan: string) => {
+    console.warn(`[DataContext] ${judul}:`, pesan);
+    Alert.alert(judul, pesan);
+  }, []);
+
+  // Ubah daftar hanya jika user yang login masih pemilik data tersebut.
+  const setKolam = useCallback((fn: (prev: Kolam[]) => Kolam[], forUser: string) => {
+    setStore((s) => (s.ownerId === forUser ? { ...s, kolam: fn(s.kolam) } : s));
+  }, []);
+  const setIkan = useCallback((fn: (prev: Ikan[]) => Ikan[], forUser: string) => {
+    setStore((s) => (s.ownerId === forUser ? { ...s, ikan: fn(s.ikan) } : s));
+  }, []);
+
+  const muat = useCallback(async (forUser: string) => {
+    const [k, i] = await Promise.all([fetchKolam(), fetchIkan()]);
+    if (userIdRef.current !== forUser) return; // user sudah berganti saat menunggu
+    setStore({ ownerId: forUser, kolam: k, ikan: i });
+    setError(null);
+  }, []);
+
+  // Muat saat login / ganti akun. Saat logout, buang data sepenuhnya.
+  useEffect(() => {
+    if (!userId) {
+      setStore(EMPTY);
+      setError(null);
+      setIsLoading(false);
+      setIsRefreshing(false);
+      return;
+    }
+
+    let aktif = true;
+    setIsLoading(true);
+    setError(null);
+    muat(userId)
+      .catch((e) => {
+        if (aktif) setError(pesanError(e));
+      })
+      .finally(() => {
+        if (aktif) setIsLoading(false);
+      });
+
+    return () => {
+      aktif = false;
+    };
+  }, [userId, muat]);
+
+  const refresh = useCallback(async () => {
+    if (!userId) return;
+    setIsRefreshing(true);
+    try {
+      await muat(userId);
+    } catch (e) {
+      setError(pesanError(e));
+    } finally {
+      setIsRefreshing(false);
+    }
+  }, [userId, muat]);
+
+  // ── KOLAM ──────────────────────────────────────────────────────────────
+
+  const addKolam = useCallback(
+    async (input: KolamInput) => {
+      const uid = userIdRef.current;
+      if (!uid) return;
+      const sementara = tempId();
+      setKolam((prev) => [...prev, { id: sementara, ...input }], uid);
+      try {
+        const baru = await insertKolam(input);
+        setKolam((prev) => prev.map((k) => (k.id === sementara ? baru : k)), uid);
+      } catch (e) {
+        setKolam((prev) => prev.filter((k) => k.id !== sementara), uid);
+        gagal("Gagal menambah kolam", pesanError(e));
+      }
+    },
+    [gagal, setKolam],
   );
 
-  const catatVarietas = useCallback(
-    (nama: string): string => {
-      const sudahAda = riwayatVarietas.find((v) => samaVarietas(v, nama));
-      if (sudahAda) return sudahAda;
-      setRiwayatVarietas((prev) => [...prev, nama]);
-      return nama;
+  const updateKolam = useCallback(
+    async (id: string, input: KolamInput) => {
+      const uid = userIdRef.current;
+      if (!uid) return;
+      if (isTempId(id)) return gagal("Tunggu sebentar", "Kolam ini masih disimpan ke server.");
+      const sebelum = kolamRef.current.find((k) => k.id === id);
+      setKolam((prev) => prev.map((k) => (k.id === id ? { id, ...input } : k)), uid);
+      try {
+        await updateKolamRow(id, input);
+      } catch (e) {
+        if (sebelum) setKolam((prev) => prev.map((k) => (k.id === id ? sebelum : k)), uid);
+        gagal("Gagal mengubah kolam", pesanError(e));
+      }
     },
-    [riwayatVarietas]
+    [gagal, setKolam],
   );
+
+  const deleteKolam = useCallback(
+    async (id: string) => {
+      const uid = userIdRef.current;
+      if (!uid) return;
+      if (isTempId(id)) return gagal("Tunggu sebentar", "Kolam ini masih disimpan ke server.");
+      const kolamSebelum = kolamRef.current.find((k) => k.id === id);
+      const ikanSebelum = ikanRef.current.filter((i) => i.kolamId === id);
+      setKolam((prev) => prev.filter((k) => k.id !== id), uid);
+      setIkan((prev) => prev.filter((i) => i.kolamId !== id), uid); // ON DELETE CASCADE di database
+      try {
+        await deleteKolamRow(id);
+      } catch (e) {
+        if (kolamSebelum) setKolam((prev) => [...prev, kolamSebelum], uid);
+        setIkan((prev) => [...prev, ...ikanSebelum], uid);
+        gagal("Gagal menghapus kolam", pesanError(e));
+      }
+    },
+    [gagal, setKolam, setIkan],
+  );
+
+  // ── IKAN ───────────────────────────────────────────────────────────────
+
+  /** Pakai penulisan varietas yang sudah ada (tanpa beda huruf besar/kecil). */
+  const samakanVarietas = useCallback((nama: string): string => {
+    const ada = ambilVarietasUnik(ikanRef.current).find((v) => samaVarietas(v, nama));
+    return ada ?? nama.trim();
+  }, []);
+
+  const addIkan = useCallback(
+    async (input: IkanInput) => {
+      const uid = userIdRef.current;
+      if (!uid) return;
+      if (isTempId(input.kolamId)) {
+        return gagal("Tunggu sebentar", "Kolam ini masih disimpan ke server.");
+      }
+      const data = { ...input, varietas: samakanVarietas(input.varietas) };
+      const sementara = tempId();
+      setIkan((prev) => [...prev, { id: sementara, ...data }], uid);
+      try {
+        const baru = await insertIkan(data);
+        setIkan((prev) => prev.map((i) => (i.id === sementara ? baru : i)), uid);
+      } catch (e) {
+        setIkan((prev) => prev.filter((i) => i.id !== sementara), uid);
+        gagal("Gagal menambah ikan", pesanError(e));
+      }
+    },
+    [gagal, samakanVarietas, setIkan],
+  );
+
+  const updateIkan = useCallback(
+    async (id: string, input: IkanInput) => {
+      const uid = userIdRef.current;
+      if (!uid) return;
+      if (isTempId(id) || isTempId(input.kolamId)) {
+        return gagal("Tunggu sebentar", "Data ini masih disimpan ke server.");
+      }
+      const data = { ...input, varietas: samakanVarietas(input.varietas) };
+      const sebelum = ikanRef.current.find((i) => i.id === id);
+      setIkan((prev) => prev.map((i) => (i.id === id ? { id, ...data } : i)), uid);
+      try {
+        await updateIkanRow(id, data);
+      } catch (e) {
+        if (sebelum) setIkan((prev) => prev.map((i) => (i.id === id ? sebelum : i)), uid);
+        gagal("Gagal mengubah ikan", pesanError(e));
+      }
+    },
+    [gagal, samakanVarietas, setIkan],
+  );
+
+  const deleteIkan = useCallback(
+    async (id: string) => {
+      const uid = userIdRef.current;
+      if (!uid) return;
+      if (isTempId(id)) return gagal("Tunggu sebentar", "Data ini masih disimpan ke server.");
+      const sebelum = ikanRef.current.find((i) => i.id === id);
+      setIkan((prev) => prev.filter((i) => i.id !== id), uid);
+      try {
+        await deleteIkanRow(id);
+      } catch (e) {
+        if (sebelum) setIkan((prev) => [...prev, sebelum], uid);
+        gagal("Gagal menghapus ikan", pesanError(e));
+      }
+    },
+    [gagal, setIkan],
+  );
+
+  const riwayatVarietas = useMemo(() => ambilVarietasUnik(ikan), [ikan]);
 
   const value = useMemo<DataContextValue>(
     () => ({
       kolam,
       ikan,
       riwayatVarietas,
-      addKolam: (input) =>
-        setKolam((prev) => [...prev, { id: generateId("k"), ...input }]),
-      updateKolam: (id, input) =>
-        setKolam((prev) =>
-          prev.map((item) => (item.id === id ? { id, ...input } : item)),
-        ),
-      deleteKolam: (id) => {
-        setKolam((prev) => prev.filter((item) => item.id !== id));
-        setIkan((prev) => prev.filter((item) => item.kolamId !== id));
-      },
-      addIkan: (input) => {
-        const varietas = catatVarietas(input.varietas);
-        setIkan((prev) => [
-          ...prev,
-          { id: generateId("i"), ...input, varietas },
-        ]);
-      },
-      updateIkan: (id, input) => {
-        const varietas = catatVarietas(input.varietas);
-        setIkan((prev) =>
-          prev.map((item) =>
-            item.id === id ? { id, ...input, varietas } : item,
-          ),
-        );
-      },
-      deleteIkan: (id) =>
-        setIkan((prev) => prev.filter((item) => item.id !== id)),
+      isLoading,
+      isRefreshing,
+      error,
+      refresh,
+      addKolam,
+      updateKolam,
+      deleteKolam,
+      addIkan,
+      updateIkan,
+      deleteIkan,
     }),
-    [kolam, ikan, riwayatVarietas, catatVarietas],
+    [
+      kolam,
+      ikan,
+      riwayatVarietas,
+      isLoading,
+      isRefreshing,
+      error,
+      refresh,
+      addKolam,
+      updateKolam,
+      deleteKolam,
+      addIkan,
+      updateIkan,
+      deleteIkan,
+    ],
   );
 
   return <DataContext.Provider value={value}>{children}</DataContext.Provider>;

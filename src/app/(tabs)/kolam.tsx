@@ -3,6 +3,7 @@ import React, { useMemo, useState } from 'react';
 import {
   Alert,
   FlatList,
+  RefreshControl,
   StyleSheet,
   Text,
   TouchableOpacity,
@@ -12,8 +13,10 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Svg, { Path } from 'react-native-svg';
 import CardKolam from '../../components/CardKolam';
 import ModalForm, { FormField, FormValues } from '../../components/ModalForm';
+import { ErrorState, LoadingState } from '../../components/StateView';
 import { COLORS, FONTS } from '../../constants/theme';
 import { useData } from '../../context/DataContext';
+import { seedContohData } from '../../services/seedData';
 import { Kolam, StatusKolam } from '../../types';
 
 const FORM_FIELDS: FormField[] = [
@@ -50,7 +53,29 @@ const FORM_FIELDS: FormField[] = [
 export default function KolamScreen() {
   const insets = useSafeAreaInsets();
   const router = useRouter();
-  const { kolam, ikan, addKolam, updateKolam, deleteKolam } = useData();
+  const { kolam, ikan, isLoading, error, refresh, addKolam, updateKolam, deleteKolam } = useData();
+  const [isRefreshing, setIsRefreshing] = useState(false);
+
+  const handleRefresh = async () => {
+    setIsRefreshing(true);
+    await refresh();
+    setIsRefreshing(false);
+  };
+
+  const [isSeeding, setIsSeeding] = useState(false);
+
+  const handleSeed = async () => {
+    if (isSeeding) return;
+    setIsSeeding(true);
+    try {
+      await seedContohData();
+      await refresh();
+    } catch (e) {
+      Alert.alert('Gagal mengisi data contoh', e instanceof Error ? e.message : 'Coba lagi.');
+    } finally {
+      setIsSeeding(false);
+    }
+  };
 
   const [modalVisible, setModalVisible] = useState(false);
   const [editingKolam, setEditingKolam] = useState<Kolam | null>(null);
@@ -150,6 +175,9 @@ export default function KolamScreen() {
         keyExtractor={(item) => item.id}
         contentContainerStyle={styles.listContent}
         showsVerticalScrollIndicator={false}
+        refreshControl={
+          <RefreshControl refreshing={isRefreshing} onRefresh={handleRefresh} tintColor={COLORS.accent} />
+        }
         renderItem={({ item }) => (
           <CardKolam
             kolam={item}
@@ -160,11 +188,20 @@ export default function KolamScreen() {
           />
         )}
         ListEmptyComponent={
-          <View style={styles.emptyContainer}>
-            <Text style={styles.emptyText}>
-              Belum ada kolam.{'\n'}Tap tombol + di bawah untuk menambah.
-            </Text>
-          </View>
+          isLoading ? (
+            <LoadingState />
+          ) : error ? (
+            <ErrorState message={error} onRetry={handleRefresh} />
+          ) : (
+            <View style={styles.emptyContainer}>
+              <Text style={styles.emptyText}>
+                Belum ada kolam.{'\n'}Tap tombol + di bawah untuk menambah.
+              </Text>
+              <TouchableOpacity onPress={handleSeed} disabled={isSeeding} style={styles.seedButton}>
+                <Text style={styles.seedText}>{isSeeding ? 'Mengisi...' : 'Isi data contoh'}</Text>
+              </TouchableOpacity>
+            </View>
+          )
         }
       />
 
@@ -227,6 +264,19 @@ const styles = StyleSheet.create({
     paddingHorizontal: 16,
     paddingBottom: 96,
     gap: 12,
+  },
+  seedButton: {
+    marginTop: 16,
+    alignSelf: 'center',
+    paddingVertical: 10,
+    paddingHorizontal: 18,
+    borderRadius: 999,
+    backgroundColor: COLORS.accentSoft,
+  },
+  seedText: {
+    color: COLORS.accent,
+    fontWeight: '700',
+    fontSize: 13,
   },
   emptyContainer: {
     marginTop: 40,

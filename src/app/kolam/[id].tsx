@@ -11,6 +11,7 @@ import {
   SPACING,
   STATUS_KOLAM_STYLE,
 } from '../../constants/theme';
+import { LoadingState } from '../../components/StateView';
 import { useData } from '../../context/DataContext';
 import { useSafeBack } from '../../hooks/useSafeBack';
 
@@ -18,7 +19,7 @@ export default function DetailKolamScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const router = useRouter();
   const goBack = useSafeBack();
-  const { kolam, ikan } = useData();
+  const { kolam, ikan, isLoading } = useData();
 
   const item = kolam.find((x) => x.id === id);
 
@@ -33,6 +34,7 @@ export default function DetailKolamScreen() {
   );
 
   if (!item) {
+    if (isLoading) return <LoadingState />;
     return (
       <View style={styles.empty}>
         <Ionicons name="water-outline" size={48} color={COLORS.muted} />
