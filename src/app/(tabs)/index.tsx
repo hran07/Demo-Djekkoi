@@ -1,5 +1,5 @@
-import { useRouter } from 'expo-router';
-import React, { useMemo, useState } from 'react';
+import { useRouter } from "expo-router";
+import { useMemo, useState } from "react";
 import {
   RefreshControl,
   ScrollView,
@@ -7,15 +7,15 @@ import {
   Text,
   TouchableOpacity,
   View,
-} from 'react-native';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import Svg, { Path } from 'react-native-svg';
-import { HeaderFishArt } from '../../components/common/HeaderFishArt';
-import { ErrorState, LoadingState } from '../../components/StateView';
-import { COLORS, FONTS, STATUS_KOLAM_STYLE } from '../../constants/theme';
-import { useData } from '../../context/DataContext';
-import { useTodos } from '../../hooks/useTodos';
-import { Ikan, KondisiIkan } from '../../types';
+} from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
+import Svg, { Path } from "react-native-svg";
+import { HeaderFishArt } from "../../components/common/HeaderFishArt";
+import { ErrorState, LoadingState } from "../../components/StateView";
+import { COLORS, FONTS, STATUS_KOLAM_STYLE } from "../../constants/theme";
+import { useData } from "../../context/DataContext";
+import { useTodos } from "../../hooks/useTodos";
+import { Ikan, KondisiIkan } from "../../types";
 
 function hitungJumlahIkan(daftar: Ikan[], kondisi?: KondisiIkan): number {
   let total = 0;
@@ -41,17 +41,23 @@ export default function DashboardScreen() {
   const { todos, currentDate } = useTodos();
 
   const totalIkan = useMemo(() => hitungJumlahIkan(ikan), [ikan]);
-  const sehatCount = useMemo(() => hitungJumlahIkan(ikan, 'Sehat'), [ikan]);
-  const karantinaCount = useMemo(() => hitungJumlahIkan(ikan, 'Karantina'), [ikan]);
-  const sakitCount = useMemo(() => hitungJumlahIkan(ikan, 'Sakit'), [ikan]);
+  const sehatCount = useMemo(() => hitungJumlahIkan(ikan, "Sehat"), [ikan]);
+  const karantinaCount = useMemo(
+    () => hitungJumlahIkan(ikan, "Karantina"),
+    [ikan],
+  );
+  const sakitCount = useMemo(() => hitungJumlahIkan(ikan, "Sakit"), [ikan]);
 
   // Statistik Tugas Hari Ini untuk Card Tugas di Beranda
-  const harianTodos = useMemo(() => todos.filter((t) => t.period === 'harian'), [todos]);
+  const harianTodos = useMemo(
+    () => todos.filter((t) => t.period === "harian"),
+    [todos],
+  );
   const harianTotal = harianTodos.length;
   const harianDone = useMemo(() => {
     const year = currentDate.getFullYear();
-    const month = String(currentDate.getMonth() + 1).padStart(2, '0');
-    const day = String(currentDate.getDate()).padStart(2, '0');
+    const month = String(currentDate.getMonth() + 1).padStart(2, "0");
+    const day = String(currentDate.getDate()).padStart(2, "0");
     const key = `${year}-${month}-${day}`;
     return harianTodos.filter((t) => t.lastCompletedKey === key).length;
   }, [harianTodos, currentDate]);
@@ -73,11 +79,17 @@ export default function DashboardScreen() {
       contentContainerStyle={styles.scrollContent}
       showsVerticalScrollIndicator={false}
       refreshControl={
-        <RefreshControl refreshing={isRefreshing} onRefresh={handleRefresh} tintColor={COLORS.accent} />
+        <RefreshControl
+          refreshing={isRefreshing}
+          onRefresh={handleRefresh}
+          tintColor={COLORS.accent}
+        />
       }
     >
       {/* ── 1. DARK TEAL HEADER CARD ─────────────────────────── */}
-      <View style={[styles.heroCard, { paddingTop: Math.max(insets.top, 24) + 12 }]}>
+      <View
+        style={[styles.heroCard, { paddingTop: Math.max(insets.top, 24) + 12 }]}
+      >
         <HeaderFishArt />
 
         {/* Logo & App Info */}
@@ -113,7 +125,9 @@ export default function DashboardScreen() {
             <Text style={styles.heroStatNumber}>{totalIkan}</Text>
             <Text style={styles.heroStatUnit}>ekor</Text>
           </View>
-          <Text style={styles.heroStatSub}>tersebar di {kolam.length} kolam</Text>
+          <Text style={styles.heroStatSub}>
+            tersebar di {kolam.length} kolam
+          </Text>
         </View>
       </View>
 
@@ -158,7 +172,9 @@ export default function DashboardScreen() {
           <View style={styles.kondisiColumns}>
             <View style={styles.kondisiCol}>
               <View style={styles.kondisiTag}>
-                <View style={[styles.statusDot, { backgroundColor: '#2E9E6B' }]} />
+                <View
+                  style={[styles.statusDot, { backgroundColor: "#2E9E6B" }]}
+                />
                 <Text style={styles.kondisiTagText}>Sehat</Text>
               </View>
               <Text style={styles.kondisiNumber}>{sehatCount}</Text>
@@ -166,7 +182,9 @@ export default function DashboardScreen() {
 
             <View style={styles.kondisiCol}>
               <View style={styles.kondisiTag}>
-                <View style={[styles.statusDot, { backgroundColor: '#E0A21B' }]} />
+                <View
+                  style={[styles.statusDot, { backgroundColor: "#E0A21B" }]}
+                />
                 <Text style={styles.kondisiTagText}>Karantina</Text>
               </View>
               <Text style={styles.kondisiNumber}>{karantinaCount}</Text>
@@ -174,7 +192,9 @@ export default function DashboardScreen() {
 
             <View style={styles.kondisiCol}>
               <View style={styles.kondisiTag}>
-                <View style={[styles.statusDot, { backgroundColor: '#D64533' }]} />
+                <View
+                  style={[styles.statusDot, { backgroundColor: "#D64533" }]}
+                />
                 <Text style={styles.kondisiTagText}>Sakit</Text>
               </View>
               <Text style={styles.kondisiNumber}>{sakitCount}</Text>
@@ -185,7 +205,7 @@ export default function DashboardScreen() {
         {/* Tugas Hari Ini Card */}
         <TouchableOpacity
           style={styles.tugasCard}
-          onPress={() => router.push('/(tabs)/todo' as any)}
+          onPress={() => router.push("/(tabs)/todo" as any)}
           activeOpacity={0.8}
           accessibilityRole="button"
           accessibilityLabel={`Tugas hari ini, ${harianDone} dari ${harianTotal} selesai`}
@@ -235,7 +255,7 @@ export default function DashboardScreen() {
           <View style={styles.kolamSectionHeader}>
             <Text style={styles.kolamSectionTitle}>Kolam</Text>
             <TouchableOpacity
-              onPress={() => router.push('/(tabs)/kolam')}
+              onPress={() => router.push("/(tabs)/kolam")}
               style={styles.lihatSemuaBtn}
               accessibilityRole="link"
               accessibilityLabel="Lihat semua kolam"
@@ -244,10 +264,22 @@ export default function DashboardScreen() {
             </TouchableOpacity>
           </View>
 
+          {/* Tombol Feedback */}
+          <TouchableOpacity
+            style={styles.feedbackCard}
+            onPress={() => router.push("/feedback" as any)}
+            activeOpacity={0.8}
+            accessibilityRole="button"
+            accessibilityLabel="Kirim feedback"
+          >
+            <Text style={styles.feedbackCardText}>Kirim Feedback</Text>
+          </TouchableOpacity>
+
           {/* Card Daftar Kolam */}
           <View style={styles.kolamListCard}>
             {kolam.slice(0, 4).map((item, index) => {
-              const badgeStyle = STATUS_KOLAM_STYLE[item.status] || STATUS_KOLAM_STYLE.Aktif;
+              const badgeStyle =
+                STATUS_KOLAM_STYLE[item.status] || STATUS_KOLAM_STYLE.Aktif;
               const isLast = index === Math.min(kolam.length, 4) - 1;
               const ekorCount = ikanCountPerKolam.get(item.id) || 0;
 
@@ -257,7 +289,7 @@ export default function DashboardScreen() {
                   style={[styles.kolamItem, !isLast && styles.kolamItemBorder]}
                   onPress={() =>
                     router.push({
-                      pathname: '/kolam/[id]',
+                      pathname: "/kolam/[id]",
                       params: { id: item.id },
                     })
                   }
@@ -266,13 +298,23 @@ export default function DashboardScreen() {
                   <View style={styles.kolamItemLeft}>
                     <Text style={styles.kolamItemName}>{item.nama}</Text>
                     <Text style={styles.kolamItemMeta}>
-                      {item.jenis} · {item.kapasitas.toLocaleString('id-ID')} L
+                      {item.jenis} · {item.kapasitas.toLocaleString("id-ID")} L
                     </Text>
                   </View>
 
                   <View style={styles.kolamItemRight}>
-                    <View style={[styles.kolamBadge, { backgroundColor: badgeStyle.bg }]}>
-                      <Text style={[styles.kolamBadgeText, { color: badgeStyle.text }]}>
+                    <View
+                      style={[
+                        styles.kolamBadge,
+                        { backgroundColor: badgeStyle.bg },
+                      ]}
+                    >
+                      <Text
+                        style={[
+                          styles.kolamBadgeText,
+                          { color: badgeStyle.text },
+                        ]}
+                      >
                         {item.status}
                       </Text>
                     </View>
@@ -297,15 +339,15 @@ const styles = StyleSheet.create({
     paddingBottom: 40,
   },
   heroCard: {
-    position: 'relative',
+    position: "relative",
     backgroundColor: COLORS.headerDark,
     paddingHorizontal: 24,
     paddingBottom: 64,
-    overflow: 'hidden',
+    overflow: "hidden",
   },
   appHeader: {
-    flexDirection: 'row',
-    alignItems: 'center',
+    flexDirection: "row",
+    alignItems: "center",
     gap: 10,
   },
   appIcon: {
@@ -313,20 +355,20 @@ const styles = StyleSheet.create({
     height: 36,
     borderRadius: 12,
     backgroundColor: COLORS.koiOrange,
-    alignItems: 'center',
-    justifyContent: 'center',
+    alignItems: "center",
+    justifyContent: "center",
   },
   appTitle: {
     fontFamily: FONTS.sans,
     fontSize: 15,
-    fontWeight: '700',
-    color: '#FFFFFF',
+    fontWeight: "700",
+    color: "#FFFFFF",
     lineHeight: 18,
   },
   appSubtitle: {
     fontFamily: FONTS.sans,
     fontSize: 12,
-    color: '#B9D3D8',
+    color: "#B9D3D8",
   },
   heroStats: {
     marginTop: 28,
@@ -334,31 +376,31 @@ const styles = StyleSheet.create({
   heroStatLabel: {
     fontFamily: FONTS.sans,
     fontSize: 13,
-    fontWeight: '500',
-    color: '#B9D3D8',
+    fontWeight: "500",
+    color: "#B9D3D8",
   },
   heroStatValueRow: {
-    flexDirection: 'row',
-    alignItems: 'baseline',
+    flexDirection: "row",
+    alignItems: "baseline",
     gap: 8,
   },
   heroStatNumber: {
     fontFamily: FONTS.serif,
     fontSize: 64,
-    fontWeight: '700',
-    color: '#FFFFFF',
+    fontWeight: "700",
+    color: "#FFFFFF",
     lineHeight: 70,
   },
   heroStatUnit: {
     fontFamily: FONTS.sans,
     fontSize: 16,
-    fontWeight: '500',
-    color: '#DCEBEE',
+    fontWeight: "500",
+    color: "#DCEBEE",
   },
   heroStatSub: {
     fontFamily: FONTS.sans,
     fontSize: 13,
-    color: '#B9D3D8',
+    color: "#B9D3D8",
     marginTop: 2,
   },
   bodyWrapper: {
@@ -379,14 +421,14 @@ const styles = StyleSheet.create({
     elevation: 2,
   },
   kondisiHeader: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
+    flexDirection: "row",
+    justifyContent: "space-between",
+    alignItems: "center",
   },
   kondisiTitle: {
     fontFamily: FONTS.sans,
     fontSize: 15,
-    fontWeight: '700',
+    fontWeight: "700",
     color: COLORS.ink,
   },
   kondisiTotal: {
@@ -395,32 +437,32 @@ const styles = StyleSheet.create({
     color: COLORS.muted,
   },
   segmentedBar: {
-    flexDirection: 'row',
+    flexDirection: "row",
     height: 10,
     marginTop: 12,
     borderRadius: 5,
-    overflow: 'hidden',
+    overflow: "hidden",
     gap: 2,
   },
   segmentBarSehat: {
-    backgroundColor: '#2E9E6B',
+    backgroundColor: "#2E9E6B",
   },
   segmentBarKarantina: {
-    backgroundColor: '#E0A21B',
+    backgroundColor: "#E0A21B",
   },
   segmentBarSakit: {
-    backgroundColor: '#D64533',
+    backgroundColor: "#D64533",
   },
   kondisiColumns: {
-    flexDirection: 'row',
+    flexDirection: "row",
     marginTop: 14,
   },
   kondisiCol: {
     flex: 1,
   },
   kondisiTag: {
-    flexDirection: 'row',
-    alignItems: 'center',
+    flexDirection: "row",
+    alignItems: "center",
     gap: 6,
   },
   statusDot: {
@@ -436,13 +478,13 @@ const styles = StyleSheet.create({
   kondisiNumber: {
     fontFamily: FONTS.serif,
     fontSize: 24,
-    fontWeight: '700',
+    fontWeight: "700",
     color: COLORS.ink,
     marginTop: 2,
   },
   tugasCard: {
-    flexDirection: 'row',
-    alignItems: 'center',
+    flexDirection: "row",
+    alignItems: "center",
     gap: 14,
     backgroundColor: COLORS.surface,
     borderWidth: 1,
@@ -461,8 +503,8 @@ const styles = StyleSheet.create({
     height: 44,
     borderRadius: 14,
     backgroundColor: COLORS.accentSoft,
-    alignItems: 'center',
-    justifyContent: 'center',
+    alignItems: "center",
+    justifyContent: "center",
     flexShrink: 0,
   },
   tugasInfo: {
@@ -470,14 +512,14 @@ const styles = StyleSheet.create({
     minWidth: 0,
   },
   tugasTitleRow: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'baseline',
+    flexDirection: "row",
+    justifyContent: "space-between",
+    alignItems: "baseline",
   },
   tugasTitle: {
     fontFamily: FONTS.sans,
     fontSize: 15,
-    fontWeight: '700',
+    fontWeight: "700",
     color: COLORS.ink,
   },
   tugasMeta: {
@@ -490,10 +532,10 @@ const styles = StyleSheet.create({
     borderRadius: 3,
     backgroundColor: COLORS.borderLight,
     marginTop: 8,
-    overflow: 'hidden',
+    overflow: "hidden",
   },
   tugasProgressFill: {
-    height: '100%',
+    height: "100%",
     borderRadius: 3,
     backgroundColor: COLORS.accent,
   },
@@ -501,26 +543,26 @@ const styles = StyleSheet.create({
     marginTop: 2,
   },
   kolamSectionHeader: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
+    flexDirection: "row",
+    justifyContent: "space-between",
+    alignItems: "center",
     marginBottom: 8,
   },
   kolamSectionTitle: {
     fontFamily: FONTS.sans,
     fontSize: 16,
-    fontWeight: '700',
+    fontWeight: "700",
     color: COLORS.ink,
   },
   lihatSemuaBtn: {
     minHeight: 44,
-    justifyContent: 'center',
+    justifyContent: "center",
     paddingHorizontal: 4,
   },
   lihatSemuaText: {
     fontFamily: FONTS.sans,
     fontSize: 13,
-    fontWeight: '600',
+    fontWeight: "600",
     color: COLORS.accent,
   },
   kolamListCard: {
@@ -528,11 +570,11 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: COLORS.border,
     borderRadius: 16,
-    overflow: 'hidden',
+    overflow: "hidden",
   },
   kolamItem: {
-    flexDirection: 'row',
-    alignItems: 'center',
+    flexDirection: "row",
+    alignItems: "center",
     gap: 12,
     paddingHorizontal: 16,
     paddingVertical: 12,
@@ -548,7 +590,7 @@ const styles = StyleSheet.create({
   kolamItemName: {
     fontFamily: FONTS.sans,
     fontSize: 14,
-    fontWeight: '600',
+    fontWeight: "600",
     color: COLORS.ink,
   },
   kolamItemMeta: {
@@ -558,7 +600,7 @@ const styles = StyleSheet.create({
     marginTop: 2,
   },
   kolamItemRight: {
-    alignItems: 'flex-end',
+    alignItems: "flex-end",
   },
   kolamBadge: {
     paddingHorizontal: 10,
@@ -568,12 +610,26 @@ const styles = StyleSheet.create({
   kolamBadgeText: {
     fontFamily: FONTS.sans,
     fontSize: 11,
-    fontWeight: '600',
+    fontWeight: "600",
   },
   kolamEkorCount: {
     fontFamily: FONTS.sans,
     fontSize: 12,
     color: COLORS.muted,
     marginTop: 2,
+  },
+  feedbackCard: {
+    backgroundColor: COLORS.surface,
+    borderRadius: 12,
+    borderWidth: 1,
+    borderColor: COLORS.border,
+    paddingVertical: 14,
+    alignItems: "center",
+    marginTop: 12,
+  },
+  feedbackCardText: {
+    color: COLORS.accent,
+    fontWeight: "700",
+    fontSize: 15,
   },
 });
