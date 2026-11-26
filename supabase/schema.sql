@@ -22,18 +22,10 @@ create table if not exists public.ikan (
   kondisi text not null default 'Sehat' check (kondisi in ('Sehat', 'Karantina', 'Sakit')),
   created_at timestamptz not null default now()
 );
--- 3. FEEDBACK ---------------------------------------------------------------
-create table if not exists public.feedback (
-  id uuid primary key default gen_random_uuid(),
-  user_id uuid not null default auth.uid() references auth.users(id) on delete cascade,
-  message text not null check (char_length(trim(message)) > 0),
-  created_at timestamptz not null default now()
-);
 create index if not exists ikan_kolam_id_idx on public.ikan (kolam_id);
--- 4. ROW LEVEL SECURITY -----------------------------------------------------
+-- 3. ROW LEVEL SECURITY -----------------------------------------------------
 alter table public.kolam enable row level security;
 alter table public.ikan enable row level security;
-alter table public.feedback enable row level security;
 -- Kolam & Ikan: user hanya boleh SELECT/INSERT/UPDATE/DELETE baris miliknya.
 create policy "kolam_own_all" on public.kolam for all to authenticated using (
   (
@@ -53,16 +45,3 @@ create policy "ikan_own_all" on public.ikan for all to authenticated using (
     select auth.uid()
   ) = user_id
 );
--- Feedback: user hanya boleh mengirim dan melihat feedback miliknya.
-create policy "feedback_own_select" on public.feedback for
-select to authenticated using (
-    (
-      select auth.uid()
-    ) = user_id
-  );
-create policy "feedback_own_insert" on public.feedback for
-insert to authenticated with check (
-    (
-      select auth.uid()
-    ) = user_id
-  );
