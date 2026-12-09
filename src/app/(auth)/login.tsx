@@ -3,7 +3,7 @@
  * Satu form, dua mode (isRegistering). Redirect setelah sukses ditangani
  * oleh navigation guard di app/_layout.tsx saat session berubah.
  */
-import React, { useState } from 'react';
+import { useState } from "react";
 import {
   ActivityIndicator,
   KeyboardAvoidingView,
@@ -14,19 +14,23 @@ import {
   TextInput,
   TouchableOpacity,
   View,
-} from 'react-native';
-import { COLORS, FONTS, RADIUS, SPACING } from '../../constants/theme';
-import { supabase } from '../../lib/supabase';
+} from "react-native";
+import { COLORS, FONTS, RADIUS, SPACING } from "../../constants/theme";
+import { supabase } from "../../lib/supabase";
 
 const MIN_PASSWORD_LENGTH = 6;
 
 export default function LoginScreen() {
-  const [email, setEmail] = useState('');
-  const [password, setPassword] = useState('');
-  const [nama, setNama] = useState('');
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
+  const [nama, setNama] = useState("");
   const [isRegistering, setIsRegistering] = useState(false);
   const [loading, setLoading] = useState(false);
-  const [message, setMessage] = useState<{ text: string; type: 'error' | 'success' } | null>(null);
+  const [message, setMessage] = useState<{
+    text: string;
+    type: "error" | "success";
+  } | null>(null);
+  const [role, setRole] = useState("Farmer");
 
   const handleAuth = async () => {
     if (loading) return; // cegah submit ganda
@@ -35,17 +39,17 @@ export default function LoginScreen() {
     const cleanNama = nama.trim();
 
     if (!cleanEmail || !password) {
-      setMessage({ text: 'Email dan kata sandi wajib diisi.', type: 'error' });
+      setMessage({ text: "Email dan kata sandi wajib diisi.", type: "error" });
       return;
     }
     if (isRegistering && !cleanNama) {
-      setMessage({ text: 'Nama wajib diisi.', type: 'error' });
+      setMessage({ text: "Nama wajib diisi.", type: "error" });
       return;
     }
     if (password.length < MIN_PASSWORD_LENGTH) {
       setMessage({
         text: `Kata sandi minimal ${MIN_PASSWORD_LENGTH} karakter.`,
-        type: 'error',
+        type: "error",
       });
       return;
     }
@@ -58,7 +62,7 @@ export default function LoginScreen() {
         const { data, error } = await supabase.auth.signUp({
           email: cleanEmail,
           password,
-          options: { data: { nama: cleanNama } },
+          options: { data: { nama: cleanNama, role: role } },
         });
         if (error) throw error;
 
@@ -68,8 +72,8 @@ export default function LoginScreen() {
         }
         setIsRegistering(false);
         setMessage({
-          text: 'Pendaftaran berhasil. Cek email untuk konfirmasi, lalu masuk.',
-          type: 'success',
+          text: "Pendaftaran berhasil. Cek email untuk konfirmasi, lalu masuk.",
+          type: "success",
         });
       } else {
         const { error } = await supabase.auth.signInWithPassword({
@@ -77,12 +81,14 @@ export default function LoginScreen() {
           password,
         });
         if (error) throw error;
-        // Sukses: onAuthStateChange memperbarui AuthContext, guard mengarahkan ke tabs.
       }
     } catch (error) {
       setMessage({
-        text: error instanceof Error ? error.message : 'Terjadi kesalahan tak terduga.',
-        type: 'error',
+        text:
+          error instanceof Error
+            ? error.message
+            : "Terjadi kesalahan tak terduga.",
+        type: "error",
       });
     } finally {
       setLoading(false);
@@ -97,7 +103,7 @@ export default function LoginScreen() {
   return (
     <KeyboardAvoidingView
       style={styles.flex}
-      behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+      behavior={Platform.OS === "ios" ? "padding" : undefined}
     >
       <ScrollView
         contentContainerStyle={styles.container}
@@ -105,11 +111,13 @@ export default function LoginScreen() {
       >
         <View style={styles.card}>
           <Text style={styles.brand}>DJEKKOI FARM</Text>
-          <Text style={styles.title}>{isRegistering ? 'Buat Akun' : 'Masuk'}</Text>
+          <Text style={styles.title}>
+            {isRegistering ? "Buat Akun" : "Masuk"}
+          </Text>
           <Text style={styles.subtitle}>
             {isRegistering
-              ? 'Daftar untuk mulai mencatat kolam dan ikan koi kamu.'
-              : 'Masuk untuk membuka data kolam dan ikan kamu.'}
+              ? "Daftar untuk mulai mencatat kolam dan ikan koi kamu."
+              : "Masuk untuk membuka data kolam dan ikan kamu."}
           </Text>
 
           {isRegistering && (
@@ -158,13 +166,17 @@ export default function LoginScreen() {
             <View
               style={[
                 styles.message,
-                message.type === 'error' ? styles.messageError : styles.messageSuccess,
+                message.type === "error"
+                  ? styles.messageError
+                  : styles.messageSuccess,
               ]}
             >
               <Text
                 style={[
                   styles.messageText,
-                  { color: message.type === 'error' ? COLORS.danger : COLORS.ok },
+                  {
+                    color: message.type === "error" ? COLORS.danger : COLORS.ok,
+                  },
                 ]}
               >
                 {message.text}
@@ -181,14 +193,22 @@ export default function LoginScreen() {
             {loading ? (
               <ActivityIndicator color="#FFFFFF" />
             ) : (
-              <Text style={styles.buttonText}>{isRegistering ? 'Daftar' : 'Masuk'}</Text>
+              <Text style={styles.buttonText}>
+                {isRegistering ? "Daftar" : "Masuk"}
+              </Text>
             )}
           </TouchableOpacity>
 
-          <TouchableOpacity onPress={toggleMode} disabled={loading} style={styles.switchRow}>
+          <TouchableOpacity
+            onPress={toggleMode}
+            disabled={loading}
+            style={styles.switchRow}
+          >
             <Text style={styles.switchText}>
-              {isRegistering ? 'Sudah punya akun? ' : 'Belum punya akun? '}
-              <Text style={styles.switchLink}>{isRegistering ? 'Masuk' : 'Daftar di sini'}</Text>
+              {isRegistering ? "Sudah punya akun? " : "Belum punya akun? "}
+              <Text style={styles.switchLink}>
+                {isRegistering ? "Masuk" : "Daftar di sini"}
+              </Text>
             </Text>
           </TouchableOpacity>
         </View>
@@ -201,7 +221,7 @@ const styles = StyleSheet.create({
   flex: { flex: 1, backgroundColor: COLORS.bg },
   container: {
     flexGrow: 1,
-    justifyContent: 'center',
+    justifyContent: "center",
     padding: SPACING.lg,
   },
   card: {
@@ -214,14 +234,14 @@ const styles = StyleSheet.create({
   brand: {
     fontFamily: FONTS.sans,
     fontSize: 11,
-    fontWeight: '700',
+    fontWeight: "700",
     letterSpacing: 1.5,
     color: COLORS.koiOrange,
   },
   title: {
     fontFamily: FONTS.serif,
     fontSize: 28,
-    fontWeight: '700',
+    fontWeight: "700",
     color: COLORS.ink,
     marginTop: SPACING.xs,
   },
@@ -235,7 +255,7 @@ const styles = StyleSheet.create({
   label: {
     fontFamily: FONTS.sans,
     fontSize: 12,
-    fontWeight: '600',
+    fontWeight: "600",
     color: COLORS.muted,
     marginTop: SPACING.md,
     marginBottom: SPACING.xs,
@@ -257,17 +277,17 @@ const styles = StyleSheet.create({
   },
   messageError: { backgroundColor: COLORS.dangerBg },
   messageSuccess: { backgroundColor: COLORS.okBg },
-  messageText: { fontSize: 13, fontWeight: '500' },
+  messageText: { fontSize: 13, fontWeight: "500" },
   button: {
     backgroundColor: COLORS.accent,
     borderRadius: RADIUS.md,
     paddingVertical: 14,
-    alignItems: 'center',
+    alignItems: "center",
     marginTop: SPACING.lg,
   },
   buttonDisabled: { opacity: 0.6 },
-  buttonText: { color: '#FFFFFF', fontSize: 15, fontWeight: '700' },
-  switchRow: { marginTop: SPACING.md, alignItems: 'center' },
+  buttonText: { color: "#FFFFFF", fontSize: 15, fontWeight: "700" },
+  switchRow: { marginTop: SPACING.md, alignItems: "center" },
   switchText: { fontSize: 13, color: COLORS.muted },
-  switchLink: { color: COLORS.accent, fontWeight: '700' },
+  switchLink: { color: COLORS.accent, fontWeight: "700" },
 });

@@ -202,6 +202,9 @@ export default function DashboardScreen() {
           </View>
         </View>
 
+        <TouchableOpacity onPress={() => router.push("/notes")}>
+          <Text>notes</Text>
+        </TouchableOpacity>
         {/* Tugas Hari Ini Card */}
         <TouchableOpacity
           style={styles.tugasCard}
@@ -263,17 +266,6 @@ export default function DashboardScreen() {
               <Text style={styles.lihatSemuaText}>Lihat semua</Text>
             </TouchableOpacity>
           </View>
-
-          {/* Tombol Feedback */}
-          <TouchableOpacity
-            style={styles.feedbackCard}
-            onPress={() => router.push("/feedback" as any)}
-            activeOpacity={0.8}
-            accessibilityRole="button"
-            accessibilityLabel="Kirim feedback"
-          >
-            <Text style={styles.feedbackCardText}>Kirim Feedback</Text>
-          </TouchableOpacity>
 
           {/* Card Daftar Kolam */}
           <View style={styles.kolamListCard}>
@@ -617,19 +609,5 @@ const styles = StyleSheet.create({
     fontSize: 12,
     color: COLORS.muted,
     marginTop: 2,
-  },
-  feedbackCard: {
-    backgroundColor: COLORS.surface,
-    borderRadius: 12,
-    borderWidth: 1,
-    borderColor: COLORS.border,
-    paddingVertical: 14,
-    alignItems: "center",
-    marginTop: 12,
-  },
-  feedbackCardText: {
-    color: COLORS.accent,
-    fontWeight: "700",
-    fontSize: 15,
   },
 });

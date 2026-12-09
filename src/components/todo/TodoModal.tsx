@@ -169,7 +169,7 @@ export function TodoModal({
             style={styles.textInput}
             value={title}
             onChangeText={setTitle}
-            placeholder="Contoh: Cek kadar garam air"
+            placeholder="..."
             placeholderTextColor={COLORS.muted}
             maxLength={80}
             autoFocus
@@ -179,19 +179,6 @@ export function TodoModal({
           <View style={styles.metaRow}>
             <Text style={styles.hintText}>Contoh: cek kadar garam air</Text>
             <Text style={styles.counterText}>{title.length}/80</Text>
-          </View>
-
-          {/* Info Callout Banner */}
-          <View style={styles.infoBanner}>
-            <Svg width={16} height={16} viewBox="0 0 24 24" fill="none">
-              <Path
-                d="M20 11a8 8 0 1 0-2.3 5.7M20 4v7h-7"
-                stroke={COLORS.accent}
-                strokeWidth={2}
-                strokeLinecap="round"
-                strokeLinejoin="round"
-              />
-            </Svg>
           </View>
 
           {/* Submit Button */}

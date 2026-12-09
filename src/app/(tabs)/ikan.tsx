@@ -1,32 +1,40 @@
-import { useRouter } from 'expo-router';
-import React, { useMemo, useState } from 'react';
+import { useRouter } from "expo-router";
+import { useMemo, useState } from "react";
 import {
-  Alert,
   ActivityIndicator,
+  Alert,
   FlatList,
   RefreshControl,
   ScrollView,
   StyleSheet,
   Text,
   TouchableOpacity,
-  View,
-} from 'react-native';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import Svg, { Path } from 'react-native-svg';
-import CardIkan from '../../components/CardIkan';
-import ModalForm, { FormField, FormValues } from '../../components/ModalForm';
-import { COLORS, FONTS } from '../../constants/theme';
-import { isTempId, useData } from '../../context/DataContext';
-import { Ikan, KondisiIkan } from '../../types';
+  View
+} from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
+import Svg, { Path } from "react-native-svg";
+import CardIkan from "../../components/CardIkan";
+import ModalForm, { FormField, FormValues } from "../../components/ModalForm";
+import { COLORS, FONTS } from "../../constants/theme";
+import { isTempId, useData } from "../../context/DataContext";
+import { Ikan, KondisiIkan } from "../../types";
 
-const SEMUA = 'semua';
+const SEMUA = "semua";
 
 export default function IkanScreen() {
   const insets = useSafeAreaInsets();
   const router = useRouter();
   const {
-    kolam, ikan, riwayatVarietas, addIkan, updateIkan, deleteIkan,
-    isLoading, isRefreshing, error, refresh,
+    kolam,
+    ikan,
+    riwayatVarietas,
+    addIkan,
+    updateIkan,
+    deleteIkan,
+    isLoading,
+    isRefreshing,
+    error,
+    refresh,
   } = useData();
 
   const [filterKolamId, setFilterKolamId] = useState<string>(SEMUA);
@@ -34,64 +42,75 @@ export default function IkanScreen() {
   const [editingIkan, setEditingIkan] = useState<Ikan | null>(null);
 
   // Subtitle stats: e.g. "87 ekor · 7 kelompok · 81 sehat"
-  const totalEkor = useMemo(() => ikan.reduce((acc, curr) => acc + curr.jumlah, 0), [ikan]);
+  const totalEkor = useMemo(
+    () => ikan.reduce((acc, curr) => acc + curr.jumlah, 0),
+    [ikan],
+  );
   const kelompokCount = ikan.length;
   const sehatCount = useMemo(
-    () => ikan.filter((i) => i.kondisi === 'Sehat').reduce((acc, curr) => acc + curr.jumlah, 0),
-    [ikan]
+    () =>
+      ikan
+        .filter((i) => i.kondisi === "Sehat")
+        .reduce((acc, curr) => acc + curr.jumlah, 0),
+    [ikan],
   );
 
-  const activeFilter = kolam.some((item) => item.id === filterKolamId) ? filterKolamId : SEMUA;
+  const activeFilter = kolam.some((item) => item.id === filterKolamId)
+    ? filterKolamId
+    : SEMUA;
 
   const filteredIkan = useMemo(
-    () => (activeFilter === SEMUA ? ikan : ikan.filter((item) => item.kolamId === activeFilter)),
-    [ikan, activeFilter]
+    () =>
+      activeFilter === SEMUA
+        ? ikan
+        : ikan.filter((item) => item.kolamId === activeFilter),
+    [ikan, activeFilter],
   );
 
   const namaKolamById = useMemo(
     () => Object.fromEntries(kolam.map((item) => [item.id, item.nama])),
-    [kolam]
+    [kolam],
   );
 
   const formFields = useMemo<FormField[]>(
     () => [
       {
-        key: 'kolamId',
-        label: 'Pilih Kolam',
-        type: 'select',
+        key: "kolamId",
+        label: "Pilih Kolam",
+        type: "select",
         options: kolam.map((item) => ({ label: item.nama, value: item.id })),
       },
       {
-        key: 'varietas',
-        label: 'Varietas Ikan Koi',
-        type: 'text',
-        placeholder: 'Contoh: Kohaku, Showa, Taisho Sanke',
+        key: "varietas",
+        label: "Varietas Ikan Koi",
+        type: "text",
+        placeholder: "Contoh: Kohaku, Showa, Taisho Sanke",
         suggestions: riwayatVarietas,
       },
       {
-        key: 'ukuranCm',
-        label: 'Ukuran Rata-rata (cm)',
-        type: 'number',
-        placeholder: 'Contoh: 35',
+        key: "ukuranCm",
+        label: "Ukuran Rata-rata (cm)",
+        type: "number",
+        placeholder: "Contoh: 35",
       },
       {
-        key: 'jumlah',
-        label: 'Jumlah (ekor)',
-        type: 'number',
-        placeholder: 'Contoh: 10',
+        key: "jumlah",
+        label: "Jumlah (ekor)",
+        type: "number",
+        placeholder: "Contoh: 10",
       },
       {
-        key: 'kondisi',
-        label: 'Kondisi Ikan',
-        type: 'select',
+        key: "kondisi",
+        label: "Kondisi Ikan",
+        type: "select",
         options: [
-          { label: 'Sehat', value: 'Sehat' },
-          { label: 'Karantina', value: 'Karantina' },
-          { label: 'Sakit', value: 'Sakit' },
+          { label: "Sehat", value: "Sehat" },
+          { label: "Karantina", value: "Karantina" },
+          { label: "Sakit", value: "Sakit" },
         ],
       },
     ],
-    [kolam, riwayatVarietas]
+    [kolam, riwayatVarietas],
   );
 
   const initialValues = useMemo<FormValues | undefined>(() => {
@@ -112,7 +131,10 @@ export default function IkanScreen() {
 
   const handleOpenAdd = () => {
     if (kolam.length === 0) {
-      Alert.alert('Belum ada kolam', 'Tambahkan kolam terlebih dahulu sebelum menambah ikan.');
+      Alert.alert(
+        "Belum ada kolam",
+        "Tambahkan kolam terlebih dahulu sebelum menambah ikan.",
+      );
       return;
     }
     setEditingIkan(null);
@@ -126,7 +148,7 @@ export default function IkanScreen() {
 
   const handleOpenDetail = (item: Ikan) => {
     if (isTempId(item.id)) return;
-    router.push({ pathname: '/ikan/[id]', params: { id: item.id } });
+    router.push({ pathname: "/ikan/[id]", params: { id: item.id } });
   };
 
   const handleCloseModal = () => {
@@ -153,14 +175,14 @@ export default function IkanScreen() {
 
   const handleDeleteIkan = (id: string) => {
     const target = ikan.find((item) => item.id === id);
-    Alert.alert('Hapus Ikan', `Hapus data ${target?.varietas ?? 'ikan ini'}?`, [
-      { text: 'Batal', style: 'cancel' },
-      { text: 'Hapus', style: 'destructive', onPress: () => deleteIkan(id) },
+    Alert.alert("Hapus Ikan", `Hapus data ${target?.varietas ?? "ikan ini"}?`, [
+      { text: "Batal", style: "cancel" },
+      { text: "Hapus", style: "destructive", onPress: () => deleteIkan(id) },
     ]);
   };
 
   const filterOptions = [
-    { id: SEMUA, nama: 'Semua' },
+    { id: SEMUA, nama: "Semua" },
     ...kolam.map((k) => ({ id: k.id, nama: k.nama })),
   ];
 
@@ -188,7 +210,9 @@ export default function IkanScreen() {
                 key={opt.id}
                 style={[
                   styles.filterChip,
-                  isSelected ? styles.filterChipActive : styles.filterChipInactive,
+                  isSelected
+                    ? styles.filterChipActive
+                    : styles.filterChipInactive,
                 ]}
                 onPress={() => setFilterKolamId(opt.id)}
                 activeOpacity={0.8}
@@ -196,7 +220,9 @@ export default function IkanScreen() {
                 <Text
                   style={[
                     styles.filterChipText,
-                    isSelected ? styles.filterTextActive : styles.filterTextInactive,
+                    isSelected
+                      ? styles.filterTextActive
+                      : styles.filterTextInactive,
                   ]}
                 >
                   {opt.nama}
@@ -210,7 +236,11 @@ export default function IkanScreen() {
       {/* ── Daftar Ikan ───────────────────────────────────────── */}
       <FlatList
         refreshControl={
-          <RefreshControl refreshing={isRefreshing} onRefresh={refresh} tintColor={COLORS.accent} />
+          <RefreshControl
+            refreshing={isRefreshing}
+            onRefresh={refresh}
+            tintColor={COLORS.accent}
+          />
         }
         data={filteredIkan}
         keyExtractor={(item) => item.id}
@@ -219,7 +249,7 @@ export default function IkanScreen() {
         renderItem={({ item }) => (
           <CardIkan
             ikan={item}
-            namaKolam={namaKolamById[item.kolamId] || 'Kolam tidak diketahui'}
+            namaKolam={namaKolamById[item.kolamId] || "Kolam tidak diketahui"}
             onEdit={handleOpenEdit}
             onDelete={handleDeleteIkan}
             onPress={handleOpenDetail}
@@ -230,11 +260,15 @@ export default function IkanScreen() {
             {isLoading ? (
               <ActivityIndicator size="large" color={COLORS.accent} />
             ) : error ? (
-              <Text style={styles.emptyText}>Gagal memuat data: {error}{'\n'}Tarik ke bawah untuk mencoba lagi.</Text>
+              <Text style={styles.emptyText}>
+                Gagal memuat data: {error}
+                {"\n"}Tarik ke bawah untuk mencoba lagi.
+              </Text>
             ) : (
-            <Text style={styles.emptyText}>
-              Belum ada ikan di filter ini.{'\n'}Tap tombol + di bawah untuk menambah.
-            </Text>
+              <Text style={styles.emptyText}>
+                Belum ada ikan di filter ini.{"\n"}Tap tombol + di bawah untuk
+                menambah.
+              </Text>
             )}
           </View>
         }
@@ -262,7 +296,7 @@ export default function IkanScreen() {
       {/* ── Modal Form Tambah / Edit Ikan ─────────────────────── */}
       <ModalForm
         visible={modalVisible}
-        title={editingIkan ? 'Edit Data Ikan' : 'Tambah Ikan'}
+        title={editingIkan ? "Edit Data Ikan" : "Tambah Ikan"}
         fields={formFields}
         initialValues={initialValues}
         onSubmit={handleSubmitModal}
@@ -285,7 +319,7 @@ const styles = StyleSheet.create({
   headerTitle: {
     fontFamily: FONTS.serif,
     fontSize: 32,
-    fontWeight: '700',
+    fontWeight: "700",
     color: COLORS.ink,
     lineHeight: 36,
   },
@@ -307,8 +341,8 @@ const styles = StyleSheet.create({
     height: 40,
     paddingHorizontal: 16,
     borderRadius: 20,
-    alignItems: 'center',
-    justifyContent: 'center',
+    alignItems: "center",
+    justifyContent: "center",
   },
   filterChipActive: {
     backgroundColor: COLORS.headerDark,
@@ -325,12 +359,12 @@ const styles = StyleSheet.create({
     fontSize: 13,
   },
   filterTextActive: {
-    color: '#FFFFFF',
-    fontWeight: '600',
+    color: "#FFFFFF",
+    fontWeight: "600",
   },
   filterTextInactive: {
     color: COLORS.ink,
-    fontWeight: '500',
+    fontWeight: "500",
   },
   listContent: {
     paddingHorizontal: 16,
@@ -340,27 +374,27 @@ const styles = StyleSheet.create({
   },
   emptyContainer: {
     marginTop: 40,
-    alignItems: 'center',
-    justifyContent: 'center',
+    alignItems: "center",
+    justifyContent: "center",
     paddingHorizontal: 24,
   },
   emptyText: {
     fontFamily: FONTS.sans,
     fontSize: 14,
     color: COLORS.muted,
-    textAlign: 'center',
+    textAlign: "center",
     lineHeight: 22,
   },
   fab: {
-    position: 'absolute',
+    position: "absolute",
     right: 20,
     bottom: 24,
     width: 56,
     height: 56,
     borderRadius: 18,
     backgroundColor: COLORS.fab,
-    alignItems: 'center',
-    justifyContent: 'center',
+    alignItems: "center",
+    justifyContent: "center",
     shadowColor: COLORS.fab,
     shadowOffset: { width: 0, height: 6 },
     shadowOpacity: 0.35,

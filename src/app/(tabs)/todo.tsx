@@ -1,4 +1,4 @@
-import React, { useCallback, useState } from 'react';
+import { useCallback, useState } from "react";
 import {
   Alert,
   FlatList,
@@ -7,15 +7,15 @@ import {
   Text,
   TouchableOpacity,
   View,
-} from 'react-native';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import Svg, { Path } from 'react-native-svg';
-import { TodoCard } from '../../components/todo/TodoCard';
-import { TodoModal } from '../../components/todo/TodoModal';
-import { TodoProgress } from '../../components/todo/TodoProgress';
-import { COLORS, FONTS } from '../../constants/theme';
-import { useTodos } from '../../hooks/useTodos';
-import { Todo, TodoPeriod } from '../../types/todo';
+} from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
+import Svg, { Path } from "react-native-svg";
+import { TodoCard } from "../../components/todo/TodoCard";
+import { TodoModal } from "../../components/todo/TodoModal";
+import { TodoProgress } from "../../components/todo/TodoProgress";
+import { COLORS, FONTS } from "../../constants/theme";
+import { useTodos } from "../../hooks/useTodos";
+import { Todo, TodoPeriod } from "../../types/todo";
 
 export default function TodoScreen() {
   const insets = useSafeAreaInsets();
@@ -60,59 +60,29 @@ export default function TodoScreen() {
 
   const handleDelete = (todo: Todo) => {
     Alert.alert(
-      'Hapus Tugas',
+      "Hapus Tugas",
       `Kamu yakin ingin menghapus "${todo.title}"?`,
       [
-        { text: 'Batal', style: 'cancel' },
+        { text: "Batal", style: "cancel" },
         {
-          text: 'Hapus',
-          style: 'destructive',
+          text: "Hapus",
+          style: "destructive",
           onPress: () => remove(todo.id),
         },
       ],
-      { cancelable: true }
+      { cancelable: true },
     );
   };
 
-  const handleSubmitModal = async (title: string, selectedPeriod: TodoPeriod) => {
+  const handleSubmitModal = async (
+    title: string,
+    selectedPeriod: TodoPeriod,
+  ) => {
     if (editingTodo) {
       await edit(editingTodo.id, title, selectedPeriod);
     } else {
       await add(title, selectedPeriod);
     }
-  };
-
-  // Tampilan Status Sinkronisasi Pill
-  const renderSyncBadge = () => {
-    let bg: string = COLORS.okBg;
-    let textColor: string = COLORS.ok;
-    let dotColor: string = COLORS.okCheck;
-    let label = 'Tersinkron';
-
-    if (syncStatus === 'syncing') {
-      bg = COLORS.accentSoft;
-      textColor = COLORS.accent;
-      dotColor = COLORS.accent;
-      label = 'Menyinkronkan...';
-    } else if (syncStatus === 'local' || syncStatus === 'error') {
-      bg = COLORS.warnBg;
-      textColor = COLORS.warn;
-      dotColor = COLORS.warnBar;
-      label = 'Mode lokal';
-    }
-
-    return (
-      <TouchableOpacity
-        style={[styles.syncBadge, { backgroundColor: bg }]}
-        onPress={testConnection}
-        activeOpacity={0.7}
-        accessibilityRole="button"
-        accessibilityLabel={`Status koneksi: ${label}. Tap untuk cek koneksi.`}
-      >
-        <View style={[styles.syncDot, { backgroundColor: dotColor }]} />
-        <Text style={[styles.syncText, { color: textColor }]}>{label}</Text>
-      </TouchableOpacity>
-    );
   };
 
   return (
@@ -123,7 +93,6 @@ export default function TodoScreen() {
           <Text style={styles.headerTitle}>Tugas</Text>
           <Text style={styles.headerSubtitle}>Perawatan kolam dan ikan</Text>
         </View>
-        {renderSyncBadge()}
       </View>
 
       {/* ── Segmented Control Filter (Harian / Mingguan) ───────── */}
@@ -132,15 +101,17 @@ export default function TodoScreen() {
           <TouchableOpacity
             style={[
               styles.segmentBtn,
-              period === 'harian' && styles.segmentBtnActive,
+              period === "harian" && styles.segmentBtnActive,
             ]}
-            onPress={() => setPeriod('harian')}
+            onPress={() => setPeriod("harian")}
             activeOpacity={0.8}
           >
             <Text
               style={[
                 styles.segmentText,
-                period === 'harian' ? styles.segmentTextActive : styles.segmentTextInactive,
+                period === "harian"
+                  ? styles.segmentTextActive
+                  : styles.segmentTextInactive,
               ]}
             >
               Harian ({harianCount})
@@ -150,15 +121,17 @@ export default function TodoScreen() {
           <TouchableOpacity
             style={[
               styles.segmentBtn,
-              period === 'mingguan' && styles.segmentBtnActive,
+              period === "mingguan" && styles.segmentBtnActive,
             ]}
-            onPress={() => setPeriod('mingguan')}
+            onPress={() => setPeriod("mingguan")}
             activeOpacity={0.8}
           >
             <Text
               style={[
                 styles.segmentText,
-                period === 'mingguan' ? styles.segmentTextActive : styles.segmentTextInactive,
+                period === "mingguan"
+                  ? styles.segmentTextActive
+                  : styles.segmentTextInactive,
               ]}
             >
               Mingguan ({mingguanCount})
@@ -203,7 +176,8 @@ export default function TodoScreen() {
         ListEmptyComponent={
           <View style={styles.emptyContainer}>
             <Text style={styles.emptyText}>
-              Belum ada tugas di kategori ini.{'\n'}Tambahkan lewat tombol + di bawah.
+              Belum ada tugas di kategori ini.{"\n"}Tambahkan lewat tombol + di
+              bawah.
             </Text>
           </View>
         }
@@ -249,9 +223,9 @@ const styles = StyleSheet.create({
     backgroundColor: COLORS.bg,
   },
   header: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'flex-start',
+    flexDirection: "row",
+    justifyContent: "space-between",
+    alignItems: "flex-start",
     paddingHorizontal: 24,
     paddingTop: 16,
     paddingBottom: 16,
@@ -262,7 +236,7 @@ const styles = StyleSheet.create({
   headerTitle: {
     fontFamily: FONTS.serif,
     fontSize: 32,
-    fontWeight: '700',
+    fontWeight: "700",
     color: COLORS.ink,
     lineHeight: 36,
   },
@@ -273,8 +247,8 @@ const styles = StyleSheet.create({
     marginTop: 4,
   },
   syncBadge: {
-    flexDirection: 'row',
-    alignItems: 'center',
+    flexDirection: "row",
+    alignItems: "center",
     gap: 6,
     paddingVertical: 5,
     paddingHorizontal: 10,
@@ -289,13 +263,13 @@ const styles = StyleSheet.create({
   syncText: {
     fontFamily: FONTS.sans,
     fontSize: 11,
-    fontWeight: '600',
+    fontWeight: "600",
   },
   segmentContainer: {
     paddingHorizontal: 16,
   },
   segmentWrapper: {
-    flexDirection: 'row',
+    flexDirection: "row",
     gap: 4,
     padding: 4,
     backgroundColor: COLORS.borderLight,
@@ -305,8 +279,8 @@ const styles = StyleSheet.create({
     flex: 1,
     height: 40,
     borderRadius: 10,
-    alignItems: 'center',
-    justifyContent: 'center',
+    alignItems: "center",
+    justifyContent: "center",
   },
   segmentBtnActive: {
     backgroundColor: COLORS.surface,
@@ -322,11 +296,11 @@ const styles = StyleSheet.create({
   },
   segmentTextActive: {
     color: COLORS.ink,
-    fontWeight: '700',
+    fontWeight: "700",
   },
   segmentTextInactive: {
     color: COLORS.muted,
-    fontWeight: '600',
+    fontWeight: "600",
   },
   progressSection: {
     paddingHorizontal: 16,
@@ -340,8 +314,8 @@ const styles = StyleSheet.create({
   },
   emptyContainer: {
     marginTop: 36,
-    alignItems: 'center',
-    justifyContent: 'center',
+    alignItems: "center",
+    justifyContent: "center",
     paddingHorizontal: 24,
   },
   emptyText: {
@@ -349,18 +323,18 @@ const styles = StyleSheet.create({
     fontSize: 14,
     color: COLORS.muted,
     lineHeight: 22,
-    textAlign: 'center',
+    textAlign: "center",
   },
   fab: {
-    position: 'absolute',
+    position: "absolute",
     right: 20,
     bottom: 24,
     width: 56,
     height: 56,
     borderRadius: 18,
     backgroundColor: COLORS.fab,
-    alignItems: 'center',
-    justifyContent: 'center',
+    alignItems: "center",
+    justifyContent: "center",
     shadowColor: COLORS.fab,
     shadowOffset: { width: 0, height: 6 },
     shadowOpacity: 0.35,
