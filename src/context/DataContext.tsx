@@ -28,10 +28,12 @@ import {
   insertIkan,
   insertKolam,
   KolamInput,
+  updateFotoIkanRow,
   updateIkanRow,
   updateKolamRow,
   updateLokasiKolamRow,
 } from "../services/fishApi";
+import { hapusFileStorage } from "../services/storageApi";
 import { Ikan, Kolam, LokasiKolam } from "../types";
 import { useAuth } from "./AuthContext";
 
@@ -50,6 +52,8 @@ interface DataContextValue {
   addIkan: (input: IkanInput) => Promise<void>;
   updateIkan: (id: string, input: IkanInput) => Promise<void>;
   deleteIkan: (id: string) => Promise<void>;
+  /** Modul 5: simpan / hapus path foto ikan. Mengembalikan true jika tersimpan di server. */
+  setFotoIkan: (id: string, fotoPath: string | null) => Promise<boolean>;
 }
 
 interface Store {
@@ -210,6 +214,8 @@ export function DataProvider({ children }: { children: ReactNode }) {
       setIkan((prev) => prev.filter((i) => i.kolamId !== id), uid); // ON DELETE CASCADE di database
       try {
         await deleteKolamRow(id);
+        // Baris ikan ikut terhapus (CASCADE); file fotonya dibersihkan sebisanya.
+        ikanSebelum.forEach((i) => hapusFileStorage(i.fotoPath));
       } catch (e) {
         if (kolamSebelum) setKolam((prev) => [...prev, kolamSebelum], uid);
         setIkan((prev) => [...prev, ...ikanSebelum], uid);
@@ -275,7 +281,7 @@ export function DataProvider({ children }: { children: ReactNode }) {
       }
       const data = { ...input, varietas: samakanVarietas(input.varietas) };
       const sebelum = ikanRef.current.find((i) => i.id === id);
-      setIkan((prev) => prev.map((i) => (i.id === id ? { id, ...data } : i)), uid);
+      setIkan((prev) => prev.map((i) => (i.id === id ? { ...i, ...data } : i)), uid);
       try {
         await updateIkanRow(id, data);
       } catch (e) {
@@ -295,9 +301,36 @@ export function DataProvider({ children }: { children: ReactNode }) {
       setIkan((prev) => prev.filter((i) => i.id !== id), uid);
       try {
         await deleteIkanRow(id);
+        hapusFileStorage(sebelum?.fotoPath);
       } catch (e) {
         if (sebelum) setIkan((prev) => [...prev, sebelum], uid);
         gagal("Gagal menghapus ikan", pesanError(e));
+      }
+    },
+    [gagal, setIkan],
+  );
+
+  /** Modul 5: simpan path foto ikan (Optimistic UI + rollback), hapus file lama jika diganti. */
+  const setFotoIkan = useCallback(
+    async (id: string, fotoPath: string | null): Promise<boolean> => {
+      const uid = userIdRef.current;
+      if (!uid) return false;
+      if (isTempId(id)) {
+        gagal("Tunggu sebentar", "Data ikan ini masih disimpan ke server.");
+        return false;
+      }
+      const sebelum = ikanRef.current.find((i) => i.id === id);
+      setIkan((prev) => prev.map((i) => (i.id === id ? { ...i, fotoPath } : i)), uid);
+      try {
+        await updateFotoIkanRow(id, fotoPath);
+        if (sebelum?.fotoPath && sebelum.fotoPath !== fotoPath) {
+          hapusFileStorage(sebelum.fotoPath); // best-effort, tidak menunggu
+        }
+        return true;
+      } catch (e) {
+        if (sebelum) setIkan((prev) => prev.map((i) => (i.id === id ? sebelum : i)), uid);
+        gagal("Gagal menyimpan foto ikan", pesanError(e));
+        return false;
       }
     },
     [gagal, setIkan],
@@ -321,6 +354,7 @@ export function DataProvider({ children }: { children: ReactNode }) {
       addIkan,
       updateIkan,
       deleteIkan,
+      setFotoIkan,
     }),
     [
       kolam,
@@ -337,6 +371,7 @@ export function DataProvider({ children }: { children: ReactNode }) {
       addIkan,
       updateIkan,
       deleteIkan,
+      setFotoIkan,
     ],
   );
 

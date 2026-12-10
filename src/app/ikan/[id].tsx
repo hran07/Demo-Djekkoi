@@ -9,6 +9,7 @@ import {
   Text,
   View,
 } from 'react-native';
+import FotoIkanCard from '../../components/FotoIkanCard';
 import InfoRow from '../../components/InfoRow';
 import {
   COLORS,
@@ -25,7 +26,7 @@ export default function DetailIkanScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const router = useRouter();
   const goBack = useSafeBack();
-  const { kolam, ikan, isLoading, deleteIkan } = useData();
+  const { kolam, ikan, isLoading, deleteIkan, setFotoIkan } = useData();
 
   const item = ikan.find((x) => x.id === id);
   const kolamIkan = kolam.find((x) => x.id === item?.kolamId);
@@ -82,6 +83,15 @@ export default function DetailIkanScreen() {
         <InfoRow label="Ukuran Rata-rata" value={`${item.ukuranCm} cm`} />
         <InfoRow label="Jumlah Populasi" value={`${item.jumlah} ekor`} />
       </View>
+
+      {/* Modul 5: foto ikan (expo-camera) */}
+      <FotoIkanCard
+        fotoPath={item.fotoPath}
+        onAmbilFoto={() =>
+          router.push({ pathname: '/kamera-ikan', params: { ikanId: item.id } })
+        }
+        onHapusFoto={() => setFotoIkan(item.id, null)}
+      />
 
       {kolamIkan && (
         <Pressable

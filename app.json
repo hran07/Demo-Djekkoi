@@ -44,6 +44,13 @@
         {
           "locationWhenInUsePermission": "Djekkoi memakai lokasi untuk menandai posisi kolam budidaya koi kamu."
         }
+      ],
+      [
+        "expo-camera",
+        {
+          "cameraPermission": "Djekkoi memakai kamera untuk memotret ikan koi kamu.",
+          "recordAudioAndroid": false
+        }
       ]
     ],
     "experiments": {

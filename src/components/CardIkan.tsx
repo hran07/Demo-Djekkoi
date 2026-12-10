@@ -1,7 +1,9 @@
+import { Image } from 'expo-image';
 import React from 'react';
 import { StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import Svg, { Path } from 'react-native-svg';
 import { COLORS, FONTS, KONDISI_IKAN_STYLE } from '../constants/theme';
+import { useSignedUrl } from '../hooks/useSignedUrl';
 import { Ikan } from '../types';
 
 interface CardIkanProps {
@@ -20,6 +22,7 @@ export default function CardIkan({
   onPress,
 }: CardIkanProps) {
   const badgeStyle = KONDISI_IKAN_STYLE[ikan.kondisi] || KONDISI_IKAN_STYLE.Sehat;
+  const fotoUrl = useSignedUrl(ikan.fotoPath); // Modul 5: thumbnail foto (null jika belum ada)
 
   return (
     <TouchableOpacity
@@ -31,22 +34,26 @@ export default function CardIkan({
     >
       {/* Icon Badge Kolam/Ikan */}
       <View style={[styles.iconWrap, { backgroundColor: badgeStyle.bg }]}>
-        <Svg width={22} height={22} viewBox="0 0 24 24" fill="none">
-          <Path
-            d="M2 12c3-4.5 7.5-6 11.5-4.2C15.4 8.7 16.8 10 18 12c-1.2 2-2.6 3.3-4.5 4.2C9.5 18 5 16.5 2 12z"
-            stroke={badgeStyle.text}
-            strokeWidth={2}
-            strokeLinecap="round"
-            strokeLinejoin="round"
-          />
-          <Path
-            d="M18 12l4-3.5v7z"
-            stroke={badgeStyle.text}
-            strokeWidth={2}
-            strokeLinecap="round"
-            strokeLinejoin="round"
-          />
-        </Svg>
+        {fotoUrl ? (
+          <Image source={{ uri: fotoUrl }} style={styles.thumb} contentFit="cover" />
+        ) : (
+          <Svg width={22} height={22} viewBox="0 0 24 24" fill="none">
+            <Path
+              d="M2 12c3-4.5 7.5-6 11.5-4.2C15.4 8.7 16.8 10 18 12c-1.2 2-2.6 3.3-4.5 4.2C9.5 18 5 16.5 2 12z"
+              stroke={badgeStyle.text}
+              strokeWidth={2}
+              strokeLinecap="round"
+              strokeLinejoin="round"
+            />
+            <Path
+              d="M18 12l4-3.5v7z"
+              stroke={badgeStyle.text}
+              strokeWidth={2}
+              strokeLinecap="round"
+              strokeLinejoin="round"
+            />
+          </Svg>
+        )}
       </View>
 
       {/* Info Varietas & Kolam */}
@@ -92,6 +99,12 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     flexShrink: 0,
+    overflow: 'hidden',
+  },
+  thumb: {
+    width: 44,
+    height: 44,
+    borderRadius: 14,
   },
   infoWrap: {
     flex: 1,

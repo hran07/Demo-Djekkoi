@@ -25,6 +25,7 @@ export interface Ikan {
   ukuranCm: number;
   jumlah: number;
   kondisi: KondisiIkan;
+  fotoPath?: string | null; // Modul 5 (expo-camera): path file di Supabase Storage, null = belum ada foto
 }
 
 export * from "./todo";

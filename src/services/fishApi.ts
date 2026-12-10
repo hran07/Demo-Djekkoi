@@ -12,7 +12,8 @@ import { Ikan, KondisiIkan, Kolam, LokasiKolam, StatusKolam } from "../types";
 
 /** Input form kolam. Lokasi GPS diubah lewat updateLokasiKolamRow, bukan lewat form. */
 export type KolamInput = Omit<Kolam, "id" | "lokasi">;
-export type IkanInput = Omit<Ikan, "id">;
+/** Input form ikan. Foto diubah lewat updateFotoIkanRow, bukan lewat form. */
+export type IkanInput = Omit<Ikan, "id" | "fotoPath">;
 
 interface KolamRow {
   id: string;
@@ -32,6 +33,7 @@ interface IkanRow {
   ukuran_cm: number;
   jumlah: number;
   kondisi: KondisiIkan;
+  foto_path: string | null;
 }
 
 const toKolam = (row: KolamRow): Kolam => ({
@@ -58,6 +60,7 @@ const toIkan = (row: IkanRow): Ikan => ({
   ukuranCm: Number(row.ukuran_cm), // kolom numeric bisa datang sebagai string
   jumlah: Number(row.jumlah),
   kondisi: row.kondisi,
+  fotoPath: row.foto_path ?? null,
 });
 
 const kolamPayload = (input: KolamInput) => ({
@@ -145,6 +148,12 @@ export async function insertIkan(input: IkanInput): Promise<Ikan> {
 
 export async function updateIkanRow(id: string, input: IkanInput): Promise<void> {
   const { error } = await supabase.from("ikan").update(ikanPayload(input)).eq("id", id);
+  if (error) throw new Error(error.message);
+}
+
+/** Simpan (atau hapus jika null) path foto ikan di Supabase Storage. */
+export async function updateFotoIkanRow(id: string, fotoPath: string | null): Promise<void> {
+  const { error } = await supabase.from("ikan").update({ foto_path: fotoPath }).eq("id", id);
   if (error) throw new Error(error.message);
 }
 

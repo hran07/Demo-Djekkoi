@@ -35,6 +35,9 @@ create table if not exists public.ikan (
 
 create index if not exists ikan_kolam_id_idx on public.ikan (kolam_id);
 
+-- Modul 5 (expo-camera): path foto ikan di Supabase Storage (bucket koi-files).
+alter table public.ikan add column if not exists foto_path text;
+
 -- 3. FEED_LOG (layar latihan-pakan) -----------------------------------------
 create table if not exists public.feed_log (
   id          uuid primary key default gen_random_uuid(),
@@ -97,3 +100,41 @@ create policy "notes_own_all" on public.notes
   for all to authenticated
   using ((select auth.uid()) = user_id)
   with check ((select auth.uid()) = user_id);
+
+-- 7. STORAGE (Modul 5): bucket privat untuk foto ikan & berkas lain ---------
+-- Struktur path: <user_id>/<kategori>/<id_ikan>/<nama-file>
+-- Folder pertama WAJIB user_id pemilik; policy di bawah memakai itu untuk
+-- memastikan user hanya bisa mengakses file miliknya sendiri.
+insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_types)
+values (
+  'koi-files',
+  'koi-files',
+  false,
+  10485760, -- 10 MB
+  array['image/jpeg', 'image/png', 'image/webp', 'application/pdf']
+)
+on conflict (id) do update
+  set public = excluded.public,
+      file_size_limit = excluded.file_size_limit,
+      allowed_mime_types = excluded.allowed_mime_types;
+
+drop policy if exists "koi_files_own_select" on storage.objects;
+create policy "koi_files_own_select" on storage.objects
+  for select to authenticated
+  using (bucket_id = 'koi-files' and (storage.foldername(name))[1] = (select auth.uid())::text);
+
+drop policy if exists "koi_files_own_insert" on storage.objects;
+create policy "koi_files_own_insert" on storage.objects
+  for insert to authenticated
+  with check (bucket_id = 'koi-files' and (storage.foldername(name))[1] = (select auth.uid())::text);
+
+drop policy if exists "koi_files_own_update" on storage.objects;
+create policy "koi_files_own_update" on storage.objects
+  for update to authenticated
+  using (bucket_id = 'koi-files' and (storage.foldername(name))[1] = (select auth.uid())::text)
+  with check (bucket_id = 'koi-files' and (storage.foldername(name))[1] = (select auth.uid())::text);
+
+drop policy if exists "koi_files_own_delete" on storage.objects;
+create policy "koi_files_own_delete" on storage.objects
+  for delete to authenticated
+  using (bucket_id = 'koi-files' and (storage.foldername(name))[1] = (select auth.uid())::text);

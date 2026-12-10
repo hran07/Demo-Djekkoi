@@ -56,6 +56,7 @@ function RootNavigator() {
       <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
       <Stack.Screen name="kolam/[id]" options={{ title: "Detail Kolam" }} />
       <Stack.Screen name="ikan/[id]" options={{ title: "Detail Ikan" }} />
+      <Stack.Screen name="kamera-ikan" options={{ title: "Foto Ikan" }} />
     </Stack>
   );
 }
