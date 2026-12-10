@@ -3,6 +3,7 @@ import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
 import React, { useMemo } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import InfoRow from '../../components/InfoRow';
+import LokasiKolamCard from '../../components/LokasiKolamCard';
 import {
   COLORS,
   FONTS,
@@ -19,7 +20,7 @@ export default function DetailKolamScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const router = useRouter();
   const goBack = useSafeBack();
-  const { kolam, ikan, isLoading } = useData();
+  const { kolam, ikan, isLoading, setLokasiKolam } = useData();
 
   const item = kolam.find((x) => x.id === id);
 
@@ -70,6 +71,13 @@ export default function DetailKolamScreen() {
         />
         <InfoRow label="Total Populasi Ikan" value={`${totalEkor} ekor`} />
       </View>
+
+      {/* Modul 5: lokasi GPS kolam (expo-location) */}
+      <LokasiKolamCard
+        lokasi={item.lokasi}
+        onSimpan={(lokasi) => setLokasiKolam(item.id, lokasi)}
+        onHapus={() => setLokasiKolam(item.id, null)}
+      />
 
       {/* Sub-daftar Ikan di Kolam Ini */}
       <Text style={styles.sectionTitle}>Ikan di kolam ini</Text>

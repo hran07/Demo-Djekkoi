@@ -40,7 +40,7 @@ export default function FeedPakan() {
 
   const handleSave = async () => {
     if (!kolam.trim() || gram <= 0) {
-      Alert.alert("Isi data yang bener kocak");
+      Alert.alert("Data belum lengkap", "Isi nama kolam dan jumlah pakan dengan benar.");
       return;
     }
 
@@ -51,9 +51,9 @@ export default function FeedPakan() {
     setLoading(false);
 
     if (error) {
-      Alert.alert("error gtw napa", error.message);
+      Alert.alert("Gagal menyimpan", error.message);
     } else {
-      Alert.alert("ajaibnya berhasil");
+      Alert.alert("Berhasil", "Catatan pakan tersimpan.");
       setKolam("");
       setGram(0);
       fetchPakanLog(); // 4. Refresh daftar otomatis setelah simpan

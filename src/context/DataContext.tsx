@@ -30,8 +30,9 @@ import {
   KolamInput,
   updateIkanRow,
   updateKolamRow,
+  updateLokasiKolamRow,
 } from "../services/fishApi";
-import { Ikan, Kolam } from "../types";
+import { Ikan, Kolam, LokasiKolam } from "../types";
 import { useAuth } from "./AuthContext";
 
 interface DataContextValue {
@@ -45,6 +46,7 @@ interface DataContextValue {
   addKolam: (input: KolamInput) => Promise<void>;
   updateKolam: (id: string, input: KolamInput) => Promise<void>;
   deleteKolam: (id: string) => Promise<void>;
+  setLokasiKolam: (id: string, lokasi: LokasiKolam | null) => Promise<void>;
   addIkan: (input: IkanInput) => Promise<void>;
   updateIkan: (id: string, input: IkanInput) => Promise<void>;
   deleteIkan: (id: string) => Promise<void>;
@@ -186,7 +188,7 @@ export function DataProvider({ children }: { children: ReactNode }) {
       if (!uid) return;
       if (isTempId(id)) return gagal("Tunggu sebentar", "Kolam ini masih disimpan ke server.");
       const sebelum = kolamRef.current.find((k) => k.id === id);
-      setKolam((prev) => prev.map((k) => (k.id === id ? { id, ...input } : k)), uid);
+      setKolam((prev) => prev.map((k) => (k.id === id ? { ...k, ...input } : k)), uid);
       try {
         await updateKolamRow(id, input);
       } catch (e) {
@@ -215,6 +217,24 @@ export function DataProvider({ children }: { children: ReactNode }) {
       }
     },
     [gagal, setKolam, setIkan],
+  );
+
+  /** Modul 5: simpan / hapus koordinat GPS kolam (Optimistic UI + rollback). */
+  const setLokasiKolam = useCallback(
+    async (id: string, lokasi: LokasiKolam | null) => {
+      const uid = userIdRef.current;
+      if (!uid) return;
+      if (isTempId(id)) return gagal("Tunggu sebentar", "Kolam ini masih disimpan ke server.");
+      const sebelum = kolamRef.current.find((k) => k.id === id);
+      setKolam((prev) => prev.map((k) => (k.id === id ? { ...k, lokasi } : k)), uid);
+      try {
+        await updateLokasiKolamRow(id, lokasi);
+      } catch (e) {
+        if (sebelum) setKolam((prev) => prev.map((k) => (k.id === id ? sebelum : k)), uid);
+        gagal("Gagal menyimpan lokasi kolam", pesanError(e));
+      }
+    },
+    [gagal, setKolam],
   );
 
   // ── IKAN ───────────────────────────────────────────────────────────────
@@ -297,6 +317,7 @@ export function DataProvider({ children }: { children: ReactNode }) {
       addKolam,
       updateKolam,
       deleteKolam,
+      setLokasiKolam,
       addIkan,
       updateIkan,
       deleteIkan,
@@ -312,6 +333,7 @@ export function DataProvider({ children }: { children: ReactNode }) {
       addKolam,
       updateKolam,
       deleteKolam,
+      setLokasiKolam,
       addIkan,
       updateIkan,
       deleteIkan,

@@ -8,9 +8,10 @@
  * - user_id tidak dikirim: diisi default auth.uid() oleh database dan dijaga RLS.
  */
 import { supabase } from "../lib/supabase";
-import { Ikan, KondisiIkan, Kolam, StatusKolam } from "../types";
+import { Ikan, KondisiIkan, Kolam, LokasiKolam, StatusKolam } from "../types";
 
-export type KolamInput = Omit<Kolam, "id">;
+/** Input form kolam. Lokasi GPS diubah lewat updateLokasiKolamRow, bukan lewat form. */
+export type KolamInput = Omit<Kolam, "id" | "lokasi">;
 export type IkanInput = Omit<Ikan, "id">;
 
 interface KolamRow {
@@ -19,6 +20,9 @@ interface KolamRow {
   jenis: string;
   kapasitas: number;
   status: StatusKolam;
+  latitude: number | null;
+  longitude: number | null;
+  akurasi_m: number | null;
 }
 
 interface IkanRow {
@@ -36,6 +40,15 @@ const toKolam = (row: KolamRow): Kolam => ({
   jenis: row.jenis,
   kapasitas: Number(row.kapasitas),
   status: row.status,
+  // Kolom koordinat bertipe double/real: bisa datang sebagai string, jadi di-Number-kan.
+  lokasi:
+    row.latitude !== null && row.longitude !== null
+      ? {
+          latitude: Number(row.latitude),
+          longitude: Number(row.longitude),
+          akurasiM: row.akurasi_m !== null ? Number(row.akurasi_m) : null,
+        }
+      : null,
 });
 
 const toIkan = (row: IkanRow): Ikan => ({
@@ -85,6 +98,22 @@ export async function insertKolam(input: KolamInput): Promise<Kolam> {
 
 export async function updateKolamRow(id: string, input: KolamInput): Promise<void> {
   const { error } = await supabase.from("kolam").update(kolamPayload(input)).eq("id", id);
+  if (error) throw new Error(error.message);
+}
+
+/** Simpan (atau hapus jika null) koordinat GPS kolam. */
+export async function updateLokasiKolamRow(
+  id: string,
+  lokasi: LokasiKolam | null,
+): Promise<void> {
+  const { error } = await supabase
+    .from("kolam")
+    .update({
+      latitude: lokasi?.latitude ?? null,
+      longitude: lokasi?.longitude ?? null,
+      akurasi_m: lokasi?.akurasiM ?? null,
+    })
+    .eq("id", id);
   if (error) throw new Error(error.message);
 }
 
