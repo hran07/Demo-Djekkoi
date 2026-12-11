@@ -46,6 +46,21 @@
         }
       ],
       [
+        "expo-image-picker",
+        {
+          "photosPermission": "Djekkoi memakai galeri agar kamu bisa memilih foto ikan koi.",
+          "cameraPermission": "Djekkoi memakai kamera untuk memotret ikan koi kamu.",
+          "microphonePermission": false
+        }
+      ],
+      [
+        "expo-notifications",
+        {
+          "color": "#0E5A6B",
+          "enableRemoteNotifications": false
+        }
+      ],
+      [
         "expo-camera",
         {
           "cameraPermission": "Djekkoi memakai kamera untuk memotret ikan koi kamu.",

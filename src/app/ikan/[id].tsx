@@ -1,6 +1,7 @@
 import { Ionicons } from '@expo/vector-icons';
 import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
-import React from 'react';
+import * as ImagePicker from 'expo-image-picker';
+import React, { useState } from 'react';
 import {
   Alert,
   Pressable,
@@ -11,6 +12,7 @@ import {
 } from 'react-native';
 import FotoIkanCard from '../../components/FotoIkanCard';
 import InfoRow from '../../components/InfoRow';
+import SertifikatIkanCard from '../../components/SertifikatIkanCard';
 import {
   COLORS,
   FONTS,
@@ -19,14 +21,26 @@ import {
   SPACING,
 } from '../../constants/theme';
 import { LoadingState } from '../../components/StateView';
+import { useAuth } from '../../context/AuthContext';
 import { useData } from '../../context/DataContext';
 import { useSafeBack } from '../../hooks/useSafeBack';
+import { buatPathFile, hapusFileStorage, unggahFile } from '../../services/storageApi';
+
+// Foto dari galeri: tipe & ukuran sama dengan batas bucket koi-files.
+const MIME_FOTO: Record<string, string> = {
+  'image/jpeg': 'jpg',
+  'image/png': 'png',
+  'image/webp': 'webp',
+};
+const UKURAN_MAKS_BYTE = 10 * 1024 * 1024;
 
 export default function DetailIkanScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const router = useRouter();
   const goBack = useSafeBack();
-  const { kolam, ikan, isLoading, deleteIkan, setFotoIkan } = useData();
+  const { kolam, ikan, isLoading, deleteIkan, setFotoIkan, setSertifikatIkan } = useData();
+  const { user } = useAuth();
+  const [isUploadingFoto, setIsUploadingFoto] = useState(false);
 
   const item = ikan.find((x) => x.id === id);
   const kolamIkan = kolam.find((x) => x.id === item?.kolamId);
@@ -43,6 +57,54 @@ export default function DetailIkanScreen() {
       </View>
     );
   }
+
+  // Modul 5 (expo-image-picker): pilih foto dari galeri. Pemilih foto sistem tidak
+  // butuh izin akses galeri; hasilnya (uri) diunggah dengan alur yang sama seperti kamera.
+  const pilihDariGaleri = async () => {
+    if (!user || isUploadingFoto) return;
+
+    let hasil: ImagePicker.ImagePickerResult;
+    try {
+      hasil = await ImagePicker.launchImageLibraryAsync({
+        mediaTypes: ['images'],
+        allowsMultipleSelection: false,
+        quality: 0.7,
+      });
+    } catch (e) {
+      Alert.alert('Gagal membuka galeri', e instanceof Error ? e.message : String(e));
+      return;
+    }
+    if (hasil.canceled) return; // user menekan Batal
+
+    const asset = hasil.assets[0];
+    const mime = asset.mimeType ?? 'image/jpeg';
+    const ekstensi = MIME_FOTO[mime];
+    if (!ekstensi) {
+      Alert.alert('Format tidak didukung', 'Pilih foto berformat JPG, PNG, atau WebP.');
+      return;
+    }
+    if (asset.fileSize !== undefined && asset.fileSize > UKURAN_MAKS_BYTE) {
+      Alert.alert('Foto terlalu besar', 'Ukuran maksimal foto adalah 10 MB.');
+      return;
+    }
+
+    setIsUploadingFoto(true);
+    let pathBaru: string | null = null;
+    try {
+      pathBaru = await unggahFile({
+        path: buatPathFile(user.id, 'foto', item.id, ekstensi),
+        uri: asset.uri,
+        contentType: mime,
+      });
+      const tersimpan = await setFotoIkan(item.id, pathBaru);
+      if (!tersimpan) await hapusFileStorage(pathBaru); // database gagal -> jangan tinggalkan file yatim
+    } catch (e) {
+      if (pathBaru) await hapusFileStorage(pathBaru);
+      Alert.alert('Gagal mengunggah foto', e instanceof Error ? e.message : String(e));
+    } finally {
+      setIsUploadingFoto(false);
+    }
+  };
 
   const handleDelete = () => {
     Alert.alert(
@@ -90,7 +152,17 @@ export default function DetailIkanScreen() {
         onAmbilFoto={() =>
           router.push({ pathname: '/kamera-ikan', params: { ikanId: item.id } })
         }
+        onPilihGaleri={pilihDariGaleri}
+        isUploading={isUploadingFoto}
         onHapusFoto={() => setFotoIkan(item.id, null)}
+      />
+
+      {/* Modul 5: sertifikat ikan (expo-document-picker) */}
+      <SertifikatIkanCard
+        ikanId={item.id}
+        sertifikat={item.sertifikat}
+        onSimpan={(sertifikat) => setSertifikatIkan(item.id, sertifikat)}
+        onHapus={() => setSertifikatIkan(item.id, null)}
       />
 
       {kolamIkan && (

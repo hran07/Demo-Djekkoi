@@ -5,7 +5,7 @@ TABLE OF CONTENTS
 1.2 PROPS
 1.3 EXPORT DEFAULT FUNCTION
     2.1 STATE SECTION (signed URL foto)
-    2.2 FUNCTION SECTION (konfirmasi hapus)
+    2.2 FUNCTION SECTION (pilih sumber foto, konfirmasi hapus)
     2.3 MAIN RENDER SECTION
 1.4 STYLESHEET SECTION
 =====================================================
@@ -17,24 +17,46 @@ src/app/kamera-ikan.tsx; kartu ini hanya menampilkan dan memicu aksinya.
 // 1.1 IMPORTS SECTION
 import { Ionicons } from "@expo/vector-icons";
 import { Image } from "expo-image";
-import React from "react";
-import { ActivityIndicator, Alert, Pressable, StyleSheet, Text, View } from "react-native";
+import React, { useState } from "react";
+import { ActivityIndicator, Alert, Platform, Pressable, StyleSheet, Text, View } from "react-native";
 import { COLORS, FONTS, RADIUS, SPACING } from "../constants/theme";
 import { useSignedUrl } from "../hooks/useSignedUrl";
+import PilihSumberSheet from "./PilihSumberSheet";
 
 // 1.2 PROPS
 interface FotoIkanCardProps {
   fotoPath: string | null | undefined;
+  /** Ambil foto baru lewat kamera (layar kamera-ikan). */
   onAmbilFoto: () => void;
+  /** Pilih foto yang sudah ada di galeri perangkat. */
+  onPilihGaleri: () => void;
+  /** True selama foto dari galeri sedang diunggah. */
+  isUploading?: boolean;
   onHapusFoto: () => void;
 }
 
 // 1.3 EXPORT DEFAULT FUNCTION
-export default function FotoIkanCard({ fotoPath, onAmbilFoto, onHapusFoto }: FotoIkanCardProps) {
+export default function FotoIkanCard({
+  fotoPath,
+  onAmbilFoto,
+  onPilihGaleri,
+  isUploading = false,
+  onHapusFoto,
+}: FotoIkanCardProps) {
   // 2.1 STATE SECTION
   const url = useSignedUrl(fotoPath);
+  const [sheetTampil, setSheetTampil] = useState(false);
 
   // 2.2 FUNCTION SECTION
+  function pilihSumber() {
+    // Web tidak punya kamera layar penuh & dialog bertombol: langsung buka pemilih file
+    if (Platform.OS === "web") {
+      onPilihGaleri();
+      return;
+    }
+    setSheetTampil(true);
+  }
+
   function konfirmasiHapus() {
     Alert.alert("Hapus foto?", "Foto ikan ini akan dihapus.", [
       { text: "Batal", style: "cancel" },
@@ -51,7 +73,12 @@ export default function FotoIkanCard({ fotoPath, onAmbilFoto, onHapusFoto }: Fot
       </View>
 
       <View style={styles.frame}>
-        {fotoPath ? (
+        {isUploading ? (
+          <View style={styles.placeholder}>
+            <ActivityIndicator color={COLORS.accent} />
+            <Text style={styles.placeholderText}>Mengunggah foto...</Text>
+          </View>
+        ) : fotoPath ? (
           url ? (
             <Image source={{ uri: url }} style={styles.image} contentFit="cover" transition={150} />
           ) : (
@@ -66,16 +93,27 @@ export default function FotoIkanCard({ fotoPath, onAmbilFoto, onHapusFoto }: Fot
       </View>
 
       <View style={styles.actions}>
-        <Pressable style={styles.primaryButton} onPress={onAmbilFoto}>
+        <Pressable
+          style={[styles.primaryButton, isUploading && styles.disabled]}
+          onPress={pilihSumber}
+          disabled={isUploading}
+        >
           <Ionicons name="camera" size={16} color="#FFFFFF" />
-          <Text style={styles.primaryText}>{fotoPath ? "Ganti Foto" : "Ambil Foto"}</Text>
+          <Text style={styles.primaryText}>{fotoPath ? "Ganti Foto" : "Tambah Foto"}</Text>
         </Pressable>
-        {fotoPath && (
+        {fotoPath && !isUploading && (
           <Pressable style={styles.iconButton} onPress={konfirmasiHapus} accessibilityLabel="Hapus foto">
             <Ionicons name="trash-outline" size={18} color={COLORS.danger} />
           </Pressable>
         )}
       </View>
+
+      <PilihSumberSheet
+        visible={sheetTampil}
+        onClose={() => setSheetTampil(false)}
+        onKamera={onAmbilFoto}
+        onGaleri={onPilihGaleri}
+      />
     </View>
   );
 }
@@ -142,6 +180,9 @@ const styles = StyleSheet.create({
     color: "#FFFFFF",
     fontWeight: "700",
     fontSize: 14,
+  },
+  disabled: {
+    opacity: 0.6,
   },
   iconButton: {
     padding: 10,

@@ -4,6 +4,7 @@ import React, { useMemo } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import InfoRow from '../../components/InfoRow';
 import LokasiKolamCard from '../../components/LokasiKolamCard';
+import PengingatPakanCard from '../../components/PengingatPakanCard';
 import {
   COLORS,
   FONTS,
@@ -78,6 +79,9 @@ export default function DetailKolamScreen() {
         onSimpan={(lokasi) => setLokasiKolam(item.id, lokasi)}
         onHapus={() => setLokasiKolam(item.id, null)}
       />
+
+      {/* Modul 5: pengingat pakan harian (expo-notifications) */}
+      <PengingatPakanCard kolamId={item.id} kolamNama={item.nama} />
 
       {/* Sub-daftar Ikan di Kolam Ini */}
       <Text style={styles.sectionTitle}>Ikan di kolam ini</Text>

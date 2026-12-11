@@ -5,6 +5,11 @@ import { ActivityIndicator, StyleSheet, View } from "react-native";
 import { COLORS, FONTS } from "../constants/theme";
 import { AuthProvider, useAuth } from "../context/AuthContext";
 import { DataProvider } from "../context/DataContext";
+import { useBukaDariNotifikasi } from "../hooks/useBukaDariNotifikasi";
+import { aturPenangananNotifikasi } from "../services/pengingatPakan";
+
+// Modul 5 (expo-notifications): tampilkan notifikasi juga saat aplikasi sedang dibuka.
+aturPenangananNotifikasi();
 
 /**
  * Navigation guard (Modul 4):
@@ -17,6 +22,9 @@ function RootNavigator() {
   const { user, isLoading } = useAuth();
   const segments = useSegments();
   const router = useRouter();
+
+  // Ketuk notifikasi pengingat pakan -> buka detail kolam terkait
+  useBukaDariNotifikasi(user?.id ?? null);
 
   useEffect(() => {
     if (isLoading) return;

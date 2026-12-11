@@ -32,9 +32,11 @@ import {
   updateIkanRow,
   updateKolamRow,
   updateLokasiKolamRow,
+  updateSertifikatIkanRow,
 } from "../services/fishApi";
+import { batalkanPengingatKolam } from "../services/pengingatPakan";
 import { hapusFileStorage } from "../services/storageApi";
-import { Ikan, Kolam, LokasiKolam } from "../types";
+import { Ikan, Kolam, LokasiKolam, SertifikatIkan } from "../types";
 import { useAuth } from "./AuthContext";
 
 interface DataContextValue {
@@ -54,6 +56,8 @@ interface DataContextValue {
   deleteIkan: (id: string) => Promise<void>;
   /** Modul 5: simpan / hapus path foto ikan. Mengembalikan true jika tersimpan di server. */
   setFotoIkan: (id: string, fotoPath: string | null) => Promise<boolean>;
+  /** Modul 5: simpan / hapus sertifikat ikan. Mengembalikan true jika tersimpan di server. */
+  setSertifikatIkan: (id: string, sertifikat: SertifikatIkan | null) => Promise<boolean>;
 }
 
 interface Store {
@@ -215,7 +219,11 @@ export function DataProvider({ children }: { children: ReactNode }) {
       try {
         await deleteKolamRow(id);
         // Baris ikan ikut terhapus (CASCADE); file fotonya dibersihkan sebisanya.
-        ikanSebelum.forEach((i) => hapusFileStorage(i.fotoPath));
+        ikanSebelum.forEach((i) => {
+          hapusFileStorage(i.fotoPath);
+          hapusFileStorage(i.sertifikat?.path);
+        });
+        batalkanPengingatKolam(uid, id); // jadwal pengingat pakan kolam ini tidak berlaku lagi
       } catch (e) {
         if (kolamSebelum) setKolam((prev) => [...prev, kolamSebelum], uid);
         setIkan((prev) => [...prev, ...ikanSebelum], uid);
@@ -302,6 +310,7 @@ export function DataProvider({ children }: { children: ReactNode }) {
       try {
         await deleteIkanRow(id);
         hapusFileStorage(sebelum?.fotoPath);
+        hapusFileStorage(sebelum?.sertifikat?.path);
       } catch (e) {
         if (sebelum) setIkan((prev) => [...prev, sebelum], uid);
         gagal("Gagal menghapus ikan", pesanError(e));
@@ -336,6 +345,32 @@ export function DataProvider({ children }: { children: ReactNode }) {
     [gagal, setIkan],
   );
 
+  /** Modul 5: simpan metadata sertifikat (Optimistic UI + rollback), hapus file lama jika diganti. */
+  const setSertifikatIkan = useCallback(
+    async (id: string, sertifikat: SertifikatIkan | null): Promise<boolean> => {
+      const uid = userIdRef.current;
+      if (!uid) return false;
+      if (isTempId(id)) {
+        gagal("Tunggu sebentar", "Data ikan ini masih disimpan ke server.");
+        return false;
+      }
+      const sebelum = ikanRef.current.find((i) => i.id === id);
+      setIkan((prev) => prev.map((i) => (i.id === id ? { ...i, sertifikat } : i)), uid);
+      try {
+        await updateSertifikatIkanRow(id, sertifikat);
+        if (sebelum?.sertifikat && sebelum.sertifikat.path !== sertifikat?.path) {
+          hapusFileStorage(sebelum.sertifikat.path); // best-effort, tidak menunggu
+        }
+        return true;
+      } catch (e) {
+        if (sebelum) setIkan((prev) => prev.map((i) => (i.id === id ? sebelum : i)), uid);
+        gagal("Gagal menyimpan sertifikat ikan", pesanError(e));
+        return false;
+      }
+    },
+    [gagal, setIkan],
+  );
+
   const riwayatVarietas = useMemo(() => ambilVarietasUnik(ikan), [ikan]);
 
   const value = useMemo<DataContextValue>(
@@ -355,6 +390,7 @@ export function DataProvider({ children }: { children: ReactNode }) {
       updateIkan,
       deleteIkan,
       setFotoIkan,
+      setSertifikatIkan,
     }),
     [
       kolam,
@@ -372,6 +408,7 @@ export function DataProvider({ children }: { children: ReactNode }) {
       updateIkan,
       deleteIkan,
       setFotoIkan,
+      setSertifikatIkan,
     ],
   );
 

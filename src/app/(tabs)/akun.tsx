@@ -12,6 +12,7 @@ import {
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { COLORS, FONTS, RADIUS, SPACING } from "../../constants/theme";
 import { useAuth } from "../../context/AuthContext";
+import { batalkanPengingatUser } from "../../services/pengingatPakan";
 
 export default function AkunScreen() {
   const insets = useSafeAreaInsets();
@@ -24,6 +25,8 @@ export default function AkunScreen() {
     if (signingOut) return;
     setSigningOut(true);
     try {
+      // Notifikasi lokal tidak ikut hilang saat logout: batalkan jadwal pengingat milik akun ini
+      if (user) await batalkanPengingatUser(user.id);
       await signOut(); // guard di _layout.tsx otomatis mengarahkan ke login
     } catch (error) {
       Alert.alert(

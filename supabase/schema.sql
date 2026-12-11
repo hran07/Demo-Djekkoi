@@ -38,6 +38,12 @@ create index if not exists ikan_kolam_id_idx on public.ikan (kolam_id);
 -- Modul 5 (expo-camera): path foto ikan di Supabase Storage (bucket koi-files).
 alter table public.ikan add column if not exists foto_path text;
 
+-- Modul 5 (expo-document-picker): sertifikat ikan (PDF / gambar) di bucket
+-- koi-files. Tiga kolom ini selalu terisi bersamaan atau kosong bersamaan.
+alter table public.ikan add column if not exists sertifikat_path text;
+alter table public.ikan add column if not exists sertifikat_nama text;
+alter table public.ikan add column if not exists sertifikat_mime text;
+
 -- 3. FEED_LOG (layar latihan-pakan) -----------------------------------------
 create table if not exists public.feed_log (
   id          uuid primary key default gen_random_uuid(),

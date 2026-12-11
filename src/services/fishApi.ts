@@ -8,12 +8,12 @@
  * - user_id tidak dikirim: diisi default auth.uid() oleh database dan dijaga RLS.
  */
 import { supabase } from "../lib/supabase";
-import { Ikan, KondisiIkan, Kolam, LokasiKolam, StatusKolam } from "../types";
+import { Ikan, KondisiIkan, Kolam, LokasiKolam, SertifikatIkan, StatusKolam } from "../types";
 
 /** Input form kolam. Lokasi GPS diubah lewat updateLokasiKolamRow, bukan lewat form. */
 export type KolamInput = Omit<Kolam, "id" | "lokasi">;
-/** Input form ikan. Foto diubah lewat updateFotoIkanRow, bukan lewat form. */
-export type IkanInput = Omit<Ikan, "id" | "fotoPath">;
+/** Input form ikan. Foto & sertifikat diubah lewat fungsi khusus, bukan lewat form. */
+export type IkanInput = Omit<Ikan, "id" | "fotoPath" | "sertifikat">;
 
 interface KolamRow {
   id: string;
@@ -34,6 +34,9 @@ interface IkanRow {
   jumlah: number;
   kondisi: KondisiIkan;
   foto_path: string | null;
+  sertifikat_path: string | null;
+  sertifikat_nama: string | null;
+  sertifikat_mime: string | null;
 }
 
 const toKolam = (row: KolamRow): Kolam => ({
@@ -61,6 +64,13 @@ const toIkan = (row: IkanRow): Ikan => ({
   jumlah: Number(row.jumlah),
   kondisi: row.kondisi,
   fotoPath: row.foto_path ?? null,
+  sertifikat: row.sertifikat_path
+    ? {
+        path: row.sertifikat_path,
+        nama: row.sertifikat_nama ?? "Sertifikat",
+        mimeType: row.sertifikat_mime ?? "application/pdf",
+      }
+    : null,
 });
 
 const kolamPayload = (input: KolamInput) => ({
@@ -154,6 +164,22 @@ export async function updateIkanRow(id: string, input: IkanInput): Promise<void>
 /** Simpan (atau hapus jika null) path foto ikan di Supabase Storage. */
 export async function updateFotoIkanRow(id: string, fotoPath: string | null): Promise<void> {
   const { error } = await supabase.from("ikan").update({ foto_path: fotoPath }).eq("id", id);
+  if (error) throw new Error(error.message);
+}
+
+/** Simpan (atau hapus jika null) metadata sertifikat ikan. */
+export async function updateSertifikatIkanRow(
+  id: string,
+  sertifikat: SertifikatIkan | null,
+): Promise<void> {
+  const { error } = await supabase
+    .from("ikan")
+    .update({
+      sertifikat_path: sertifikat?.path ?? null,
+      sertifikat_nama: sertifikat?.nama ?? null,
+      sertifikat_mime: sertifikat?.mimeType ?? null,
+    })
+    .eq("id", id);
   if (error) throw new Error(error.message);
 }
 
